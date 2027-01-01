@@ -3,6 +3,7 @@
 # Copyright (C) 2026 maxlinux2000
 """llama-server simulado: comprueba la integración con Hy-MT3 sin descargar el modelo (1,35 GB)."""
 import json
+import socketserver
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -27,4 +28,9 @@ class H(BaseHTTPRequestHandler):
         self.out({"choices": [{"message": {"content": "HQ " + text}, "finish_reason": "stop"}]})
 
 
-HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), H).serve_forever()
+class Fake(HTTPServer):
+    def server_bind(self):      # sin la consulta al DNS de HTTPServer, muy lenta en macOS
+        socketserver.TCPServer.server_bind(self)
+
+
+Fake(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), H).serve_forever()

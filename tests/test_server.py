@@ -170,6 +170,7 @@ class Life(unittest.TestCase):
         d = json.loads(f.read_text(encoding="utf-8"))
         d["mi_clave"], d["enabled"] = 7, False
         f.write_text(json.dumps(d), encoding="utf-8")
+        self.addCleanup(self._restore, f)
         port = int(d["url"].split(":")[2].split("/")[0])
         with socket.socket() as s:
             if POSIX:
@@ -181,9 +182,13 @@ class Life(unittest.TestCase):
             stop(p)
         self.assertNotIn(f":{port}/", n["url"])
         self.assertEqual((n["mi_clave"], n["enabled"]), (7, False))
-        n.pop("mi_clave")
-        n["enabled"] = True
-        f.write_text(json.dumps(n), encoding="utf-8")
+
+    @staticmethod
+    def _restore(f):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        d.pop("mi_clave", None)
+        d["enabled"] = True
+        f.write_text(json.dumps(d), encoding="utf-8")
 
     @needs("en", "es")
     @unittest.skipUnless(POSIX, "pgrep")

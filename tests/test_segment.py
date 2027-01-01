@@ -58,6 +58,17 @@ class Fixes(unittest.TestCase):
         self.assertEqual(prepare("3% left.", "en", "de"), "3% left.")
 
 
+class Startup(unittest.TestCase):
+    def test_no_dns(self):
+        """Abrir el puerto no consulta el DNS: en macOS tardaba más de los 25 s que espera KASAII."""
+        from unittest import mock
+        import server
+        with mock.patch("socket.getfqdn", side_effect=AssertionError("consulta al DNS")):
+            httpd = server.Server(("127.0.0.1", 0), server.Handler)
+        self.assertGreater(httpd.server_port, 0)
+        httpd.server_close()
+
+
 class I18n(unittest.TestCase):
     def test_same_keys(self):
         used = set()

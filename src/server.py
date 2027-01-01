@@ -9,6 +9,7 @@ import os
 import re
 import signal
 import socket
+import socketserver
 import sys
 import threading
 import time
@@ -297,7 +298,10 @@ class Server(ThreadingHTTPServer):
     def server_bind(self):
         if os.name == "nt":
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        super().server_bind()
+        # No se llama a HTTPServer.server_bind: busca el nombre del equipo en el DNS (socket.getfqdn), y en
+        # macOS eso puede tardar más de 30 s. KASAII solo espera 25.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def previous_port() -> int:

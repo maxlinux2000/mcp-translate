@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "translate",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "name": {
     "es": "Traductor",
     "en": "Translate",

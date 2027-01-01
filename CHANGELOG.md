@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.0.4
+
+- En macOS el servidor podía tardar más de 30 s en arrancar, por una consulta al DNS que no hacía falta. KASAII solo espera 25 s.
+
 ## 1.0.3
 
 - El motor rápido ya no limita el vocabulario a una lista corta. En frases sueltas inventaba palabras («lentejas» salía como «lents»). Tarda algo más: unos 0,8 s por 1000 caracteres en lugar de 0,55 s.
