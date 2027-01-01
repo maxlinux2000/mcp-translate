@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
+"""Pruebas sin modelos: con un traductor que no cambia nada, el texto sale igual (salvo la negrita suelta)."""
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+import segment  # noqa: E402
+
+
+def same(text, fmt="markdown", keep=(), f=lambda s: s):
+    d = segment.parse(text, fmt, keep)
+    for s in d.walk():
+        s["out"] = f(s["text"])
+        assert segment.marks_ok(s["out"], s["marks"]), s
+    return d.render()
+
+
+class Segment(unittest.TestCase):
+    def test_identity(self):
+        for t in ("# Title\n\nHello `x = 1` and [a link](https://a.b/c?d=1).\n", "- one\n- [ ] two\n  1. three\n",
+                  "| A | B |\n|---|:-:|\n| yes | `no` |\n", "```py\nprint('hi')\n```\nEnd", "> quote\n\n---\n",
+                  "**Note:** be careful.", "**All bold**", "✅ Done 🎉", "", "\n\n", "123", "Uses X1 and `y`", "a\r\nb\r\n",
+                  "![img](a.png)", "Path /home/user/IA/x.txt and C:\\Temp\\a", "![a](b) [c d](e)", "~~~\nno end"):
+            self.assertEqual(same(t), t)
+            self.assertEqual(same(t, "text"), t)
+
+    def test_code_untouched(self):
+        up = lambda s: re.sub(r"[a-z]+", lambda m: m[0].upper(), s)  # noqa: E731
+        got = same("Run `pip install x` now.\n```\nkeep me\n```\n", f=up)
+        self.assertEqual(got, "RUN `pip install x` NOW.\n```\nkeep me\n```\n")
+
+    def test_inline_bold(self):
+        self.assertEqual(same("Press **Start** and *wait* for 2*3*4."), "Press Start and wait for 2*3*4.")
+
+    def test_keep(self):
+        d = segment.parse("Open Maple Studio now", "text", ["Maple Studio"])
+        self.assertEqual(d.segments[0]["text"], "Open X1 now")
+
+    def test_join_lines(self):
+        t = "This is a paragraph that somebody wrapped by hand at a\nfixed width."
+        self.assertEqual(len(segment.parse(t, "markdown").segments), 1)
+
+
+class Fixes(unittest.TestCase):
+    def test_left(self):
+        from translator import prepare
+        for t, want in (("Disk almost full: 3% left.", "Disk almost full: 3% remaining."),
+                        ("12 % left on the disk", "12 % remaining on the disk"),
+                        ("10 minutes left", "10 minutes remaining")):
+            self.assertEqual(prepare(t, "en", "es"), want)
+        for t in ("Turn left after 200 metres.", "5% left the company.", "She left 3 hours ago.", "3% left-aligned"):
+            self.assertEqual(prepare(t, "en", "es"), t)
+        self.assertEqual(prepare("3% left.", "en", "de"), "3% left.")
+
+
+class I18n(unittest.TestCase):
+    def test_same_keys(self):
+        used = set()
+        for p in (*(ROOT / "src").glob("*.py"), ROOT / "tools" / "install.py"):
+            src = p.read_text(encoding="utf-8")
+            used |= set(re.findall(r'\b(?:tr|every)\("((?:[^"\\]|\\.)+)"', src))
+            used |= set(re.findall(r'ApiError\("\w+", \d+, "((?:[^"\\]|\\.)+)"', src))
+            used |= set(re.findall(r'^MISSING = "(.+)"', src, re.M))
+        used |= set(re.findall(r"\{\{(.+?)\}\}", (ROOT / "src" / "page.html").read_text(encoding="utf-8")))
+        for lg in ("en", "fr", "it", "de"):
+            have = json.loads((ROOT / "i18n" / f"{lg}.json").read_text(encoding="utf-8"))
+            self.assertEqual(used, set(have), lg)
+            for k, v in have.items():
+                self.assertEqual(sorted(re.findall(r"\{\w+\}", k)), sorted(re.findall(r"\{\w+\}", v)), (lg, k))
+
+    def test_card(self):
+        card = json.loads((ROOT / "kasaii.json").read_text(encoding="utf-8"))
+        cat = json.loads((ROOT / "src" / "catalog.json").read_text(encoding="utf-8"))["fast"]
+        self.assertEqual([{k: d[k] for k in cat[0]} for d in card["downloads"]], cat)
+        self.assertLessEqual(len(card["downloads"]), 8)
+        from common import VERSION
+        self.assertEqual(card["version"], VERSION)
+
+        def walk(v):
+            if isinstance(v, dict):
+                if "es" in v:
+                    self.assertEqual(set(v), {"es", "en", "fr", "it", "de"})
+                [walk(x) for x in v.values()]
+            elif isinstance(v, list):
+                [walk(x) for x in v]
+        walk(card)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "id": "translate",
+  "version": "1.0.1",
+  "name": {
+    "es": "Traductor",
+    "en": "Translate",
+    "fr": "Traducteur",
+    "it": "Traduttore",
+    "de": "Übersetzer"
+  },
+  "summary": {
+    "es": "Traduce textos cortos sin conexión, también en equipos lentos.",
+    "en": "Translates short texts offline, even on slow computers.",
+    "fr": "Traduit des textes courts hors ligne, même sur un PC lent.",
+    "it": "Traduce testi brevi offline, anche su computer lenti.",
+    "de": "Übersetzt kurze Texte offline, auch auf langsamen Computern."
+  },
+  "description": {
+    "es": "Traduce entre español, inglés, francés, italiano y alemán. Los textos no salen del equipo. Otros módulos pueden usarlo para mostrar sus avisos en tu idioma.\n\nSirve para entender un texto, no para documentos legales o médicos. Entre dos idiomas que no sean el inglés, traduce pasando por el inglés.\n\nEn equipos rápidos se puede activar la alta calidad desde el panel «Traductor» (descarga de 1,35 GB).",
+    "en": "Translates between Spanish, English, French, Italian and German. Texts never leave the computer. Other modules can use it to show their notifications in your language.\n\nIt helps you understand a text; it is not meant for legal or medical documents. Between two languages other than English, it translates through English.\n\nOn fast computers you can turn on high quality in the “Translate” panel (1.35 GB download).",
+    "fr": "Traduit entre l'espagnol, l'anglais, le français, l'italien et l'allemand. Les textes ne quittent pas l'ordinateur. D'autres modules peuvent l'utiliser pour afficher leurs notifications dans votre langue.\n\nIl sert à comprendre un texte, pas à traduire des documents juridiques ou médicaux. Entre deux langues autres que l'anglais, il passe par l'anglais.\n\nSur les ordinateurs rapides, la haute qualité s'active dans le panneau « Traducteur » (téléchargement de 1,35 Go).",
+    "it": "Traduce tra spagnolo, inglese, francese, italiano e tedesco. I testi non lasciano il computer. Altri moduli possono usarlo per mostrare i loro avvisi nella tua lingua.\n\nServe a capire un testo, non per documenti legali o medici. Tra due lingue diverse dall'inglese, traduce passando per l'inglese.\n\nSui computer veloci si può attivare l'alta qualità dal pannello «Traduttore» (download di 1,35 GB).",
+    "de": "Übersetzt zwischen Spanisch, Englisch, Französisch, Italienisch und Deutsch. Die Texte verlassen den Computer nicht. Andere Module können damit ihre Hinweise in deiner Sprache anzeigen.\n\nEs hilft, einen Text zu verstehen, und ist nicht für juristische oder medizinische Dokumente gedacht. Zwischen zwei Sprachen außer Englisch wird über Englisch übersetzt.\n\nAuf schnellen Computern lässt sich im Bereich „Übersetzer“ die hohe Qualität aktivieren (Download von 1,35 GB)."
+  },
+  "emoji": "🌐",
+  "icon": "assets/icon.svg",
+  "screenshots": [
+    "assets/screenshot-1.png"
+  ],
+  "category": "utilities",
+  "tags": [
+    "traductor",
+    "translate",
+    "offline"
+  ],
+  "tools": [
+    {
+      "name": "translate_text",
+      "description": {
+        "es": "Traduce un texto de hasta 1000 caracteres",
+        "en": "Translates a text of up to 1000 characters",
+        "fr": "Traduit un texte de 1000 caractères maximum",
+        "it": "Traduce un testo fino a 1000 caratteri",
+        "de": "Übersetzt einen Text mit bis zu 1000 Zeichen"
+      },
+      "examples": {
+        "es": [
+          "Traduce al alemán: ¿dónde está la farmacia?"
+        ],
+        "en": [
+          "Translate into German: where is the pharmacy?"
+        ],
+        "fr": [
+          "Traduis en allemand : où est la pharmacie ?"
+        ],
+        "it": [
+          "Traduci in tedesco: dov'è la farmacia?"
+        ],
+        "de": [
+          "Übersetze ins Spanische: Wo ist die Apotheke?"
+        ]
+      }
+    },
+    {
+      "name": "detect_language",
+      "description": {
+        "es": "Dice en qué idioma está un texto",
+        "en": "Tells which language a text is in",
+        "fr": "Indique la langue d'un texte",
+        "it": "Dice in che lingua è un testo",
+        "de": "Erkennt die Sprache eines Textes"
+      }
+    },
+    {
+      "name": "list_languages",
+      "description": {
+        "es": "Lista los idiomas disponibles",
+        "en": "Lists the available languages",
+        "fr": "Liste les langues disponibles",
+        "it": "Elenca le lingue disponibili",
+        "de": "Listet die verfügbaren Sprachen auf"
+      }
+    }
+  ],
+  "requirements": {
+    "os": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "ram_gb": 1,
+    "disk_gb": 0.5,
+    "programs": [
+      {
+        "name": "Node.js",
+        "bundled": true
+      }
+    ]
+  },
+  "setup": {
+    "needed": false
+  },
+  "downloads": [
+    {
+      "id": "de-en",
+      "label": {
+        "es": "Modelo de traducción (alemán → inglés)",
+        "en": "Translation model (German → English)",
+        "fr": "Modèle de traduction (allemand → anglais)",
+        "it": "Modello di traduzione (tedesco → inglese)",
+        "de": "Übersetzungsmodell (Deutsch → Englisch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-de-en/-/mt-de-en-2026.1125.0.tgz"
+      ],
+      "size": 24717532,
+      "sha256": "80a19cf9b7f546b23412b9ab3000707e7408487b87fd15ec59d90be40e71ff28",
+      "dest": "{target}/models/de-en.tgz"
+    },
+    {
+      "id": "en-de",
+      "label": {
+        "es": "Modelo de traducción (inglés → alemán)",
+        "en": "Translation model (English → German)",
+        "fr": "Modèle de traduction (anglais → allemand)",
+        "it": "Modello di traduzione (inglese → tedesco)",
+        "de": "Übersetzungsmodell (Englisch → Deutsch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-de/-/mt-en-de-2026.1125.0.tgz"
+      ],
+      "size": 25162188,
+      "sha256": "a5cec48d4991ae13ea49f34e31d9b8a458e515ab1a4aee4f2c11e98c647b4ad4",
+      "dest": "{target}/models/en-de.tgz"
+    },
+    {
+      "id": "en-es",
+      "label": {
+        "es": "Modelo de traducción (inglés → español)",
+        "en": "Translation model (English → Spanish)",
+        "fr": "Modèle de traduction (anglais → espagnol)",
+        "it": "Modello di traduzione (inglese → spagnolo)",
+        "de": "Übersetzungsmodell (Englisch → Spanisch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-es/-/mt-en-es-2026.1125.0.tgz"
+      ],
+      "size": 24749820,
+      "sha256": "6187535084cd620e3eb88a9970e4cbdd57e0bfb6162fa35151f53bad522d1e77",
+      "dest": "{target}/models/en-es.tgz"
+    },
+    {
+      "id": "en-fr",
+      "label": {
+        "es": "Modelo de traducción (inglés → francés)",
+        "en": "Translation model (English → French)",
+        "fr": "Modèle de traduction (anglais → français)",
+        "it": "Modello di traduzione (inglese → francese)",
+        "de": "Übersetzungsmodell (Englisch → Französisch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-fr/-/mt-en-fr-2026.1125.0.tgz"
+      ],
+      "size": 25191922,
+      "sha256": "e314ae01dab084f94c5d731905f1148a66cb2e25153dc36068b4c460eed37843",
+      "dest": "{target}/models/en-fr.tgz"
+    },
+    {
+      "id": "en-it",
+      "label": {
+        "es": "Modelo de traducción (inglés → italiano)",
+        "en": "Translation model (English → Italian)",
+        "fr": "Modèle de traduction (anglais → italien)",
+        "it": "Modello di traduzione (inglese → italiano)",
+        "de": "Übersetzungsmodell (Englisch → Italienisch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-it/-/mt-en-it-2026.1125.0.tgz"
+      ],
+      "size": 26114595,
+      "sha256": "639a30e1a8bc703bff3e2264a104c6c641f5872ffe0ffcb8d24b849e050b1820",
+      "dest": "{target}/models/en-it.tgz"
+    },
+    {
+      "id": "es-en",
+      "label": {
+        "es": "Modelo de traducción (español → inglés)",
+        "en": "Translation model (Spanish → English)",
+        "fr": "Modèle de traduction (espagnol → anglais)",
+        "it": "Modello di traduzione (spagnolo → inglese)",
+        "de": "Übersetzungsmodell (Spanisch → Englisch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-es-en/-/mt-es-en-2026.1125.0.tgz"
+      ],
+      "size": 25715527,
+      "sha256": "01adbef9954d8cde0f7e6856d893cd0a48b57cbdf2f3917e0f4c352d7e0fa299",
+      "dest": "{target}/models/es-en.tgz"
+    },
+    {
+      "id": "fr-en",
+      "label": {
+        "es": "Modelo de traducción (francés → inglés)",
+        "en": "Translation model (French → English)",
+        "fr": "Modèle de traduction (français → anglais)",
+        "it": "Modello di traduzione (francese → inglese)",
+        "de": "Übersetzungsmodell (Französisch → Englisch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-fr-en/-/mt-fr-en-2026.1125.0.tgz"
+      ],
+      "size": 25692130,
+      "sha256": "2e3e24ecbdd1efd984ffe35a3be650bcd817653156a013ffa626da9a58678cc5",
+      "dest": "{target}/models/fr-en.tgz"
+    },
+    {
+      "id": "it-en",
+      "label": {
+        "es": "Modelo de traducción (italiano → inglés)",
+        "en": "Translation model (Italian → English)",
+        "fr": "Modèle de traduction (italien → anglais)",
+        "it": "Modello di traduzione (italiano → inglese)",
+        "de": "Übersetzungsmodell (Italienisch → Englisch)"
+      },
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-it-en/-/mt-it-en-2026.1206.0.tgz"
+      ],
+      "size": 25709183,
+      "sha256": "40bf5f87edf9e28416a0da7d041094cc45ce0214e05b90417526e05ad847fa7d",
+      "dest": "{target}/models/it-en.tgz"
+    }
+  ],
+  "permissions": {
+    "network": {
+      "es": "Solo para descargar los modelos de traducción. Los textos no salen del equipo.",
+      "en": "Only to download the translation models. Texts never leave the computer.",
+      "fr": "Uniquement pour télécharger les modèles de traduction. Les textes ne quittent pas l'ordinateur.",
+      "it": "Solo per scaricare i modelli di traduzione. I testi non lasciano il computer.",
+      "de": "Nur zum Herunterladen der Übersetzungsmodelle. Die Texte verlassen den Computer nicht."
+    }
+  },
+  "install": {
+    "posix": [
+      "bash",
+      "install.sh",
+      "--home",
+      "{target}",
+      "--no-service",
+      "-y"
+    ],
+    "windows": [
+      "powershell",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "install.ps1",
+      "-Target",
+      "{target}",
+      "-NoService"
+    ]
+  },
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/maxlinux2000/mcp-translate"
+}

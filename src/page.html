@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 maxlinux2000 -->
+<html lang="__LANG__" data-theme="__THEME__">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{Traductor}}</title>
+<style>
+:root{--bg:#f6f7f5;--panel:#fff;--ink:#1d2521;--soft:#5b6660;--line:#d5dbd6;--main:#1f6b4f;--on:#fff;--bad:#a3271b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151a18;--panel:#1e2522;--ink:#e6ebe8;--soft:#9eaaa4;--line:#36403b;--main:#7ccfac;--on:#0d1512;--bad:#ff9c8f}}
+:root[data-theme=dark]{--bg:#151a18;--panel:#1e2522;--ink:#e6ebe8;--soft:#9eaaa4;--line:#36403b;--main:#7ccfac;--on:#0d1512;--bad:#ff9c8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px}
+body.embed main{padding-top:12px}body.embed h1{display:none}
+h1{font-size:1.5rem;margin:0 0 16px}h2{font-size:1.05rem;margin:32px 0 8px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.cols{grid-template-columns:1fr}}
+textarea,.out{width:100%;min-height:190px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;font:inherit;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
+select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:42px}
+button{cursor:pointer}button.main{background:var(--main);color:var(--on);border-color:var(--main)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.soft{color:var(--soft);font-size:.9rem}.bad{color:var(--bad)}
+label.opt{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}label.opt input{margin-top:6px}
+progress{width:100%;accent-color:var(--main)}[hidden]{display:none!important}
+</style>
+</head>
+<body class="__EMBED__">
+<main>
+<h1>{{Traductor}}</h1>
+<section id="need" hidden>
+  <p>{{Faltan los modelos de traducción.}} <span id="needsize"></span></p>
+  <button class="main" data-get="fast">{{Descargar}}</button>
+</section>
+<section id="dl" hidden><progress id="prog" max="1"></progress><p class="soft" id="progtxt"></p></section>
+<p class="bad" id="err" role="alert" hidden></p>
+<div class="bar">
+  <select id="from" aria-label="{{Idioma de origen}}"><option value="auto">{{Detectar idioma}}</option></select>
+  <button id="swap" aria-label="{{Intercambiar idiomas}}">⇄</button>
+  <select id="to" aria-label="{{Idioma de destino}}"></select>
+  <button class="main" id="go">{{Traducir}}</button>
+</div>
+<div class="cols">
+  <textarea id="in" aria-label="{{Texto original}}" placeholder="{{Escribe o pega un texto}}"></textarea>
+  <div class="out" id="out" aria-live="polite" aria-label="{{Traducción}}" role="region"></div>
+</div>
+<p class="soft" id="meta"></p>
+<h2>{{Calidad}}</h2>
+<label class="opt"><input type="radio" name="q" value="fast"><span><b>{{Rápida}}</b><br><span class="soft">{{Para cualquier equipo. Traduce en pocos segundos.}}</span></span></label>
+<label class="opt"><input type="radio" name="q" value="high"><span><b>{{Alta calidad}}</b><br><span class="soft">{{Para equipos rápidos: necesita unos 4 GB de memoria libre. Modelo Hy-MT3 de Tencent (licencia Apache 2.0).}}</span></span></label>
+<div id="highbox" hidden><button data-get="high">{{Descargar}} <span id="highsize"></span></button></div>
+<p class="soft" id="nomotor" hidden>{{Falta el motor llama.cpp de KASAII. Mientras tanto se usa la calidad rápida.}}</p>
+</main>
+<script>
+const $=i=>document.getElementById(i),L=document.documentElement.lang,A=['es','en','fr','it','de'];
+const M={net:"{{La descarga ha fallado. Comprueba la conexión y vuelve a pulsar «Descargar».}}",disk:"{{No hay espacio suficiente en el disco.}}",off:"{{El traductor no responde.}}",high:"{{La alta calidad no está disponible: se ha usado la rápida.}}",work:"{{Traduciendo…}}"};
+const txt=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+const names=new Intl.DisplayNames([L],{type:'language'}),nf=new Intl.NumberFormat(L,{maximumFractionDigits:1});
+const size=b=>b>=1e9?nf.format(b/1e9)+' GB':nf.format(Math.round(b/1e6))+' MB';
+for(const c of A){$('from').add(new Option(names.of(c),c));$('to').add(new Option(names.of(c),c))}
+$('to').value=L==='es'?'en':L;
+let timer;
+function fail(m){$('err').textContent=m?txt(m):'';$('err').hidden=!m}
+async function api(p,b){
+  let r;try{r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Translate-UI':'1','X-Kasaii-Lang':L},body:b&&JSON.stringify(b)})}catch{throw Error(txt(M.off))}
+  const j=await r.json();if(!r.ok)throw Error(j.error.message);return j}
+function show(s){
+  const d=s.download;$('need').hidden=s.ready||d.running;$('needsize').textContent=size(s.missing_bytes);
+  $('dl').hidden=!d.running;$('prog').value=d.total?d.done/d.total:0;$('progtxt').textContent=size(d.done)+' / '+size(d.total);
+  if(d.error)fail(d.error==='no_space'?M.disk:M.net);
+  document.querySelector(`[name=q][value=${s.quality}]`).checked=true;
+  $('highbox').hidden=s.high_downloaded||d.running;$('highsize').textContent='('+size(s.high_size)+')';
+  document.querySelector('[value=high]').disabled=!s.high_downloaded;
+  $('nomotor').hidden=!s.high_downloaded||s.high_available;$('go').disabled=!s.ready;
+  clearTimeout(timer);if(d.running)timer=setTimeout(load,1000)}
+const load=()=>api('/v1/status').then(show).catch(e=>fail(e.message));
+document.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{fail('');api('/v1/download',{group:b.dataset.get}).then(show).catch(e=>fail(e.message))});
+document.querySelectorAll('[name=q]').forEach(r=>r.onchange=()=>api('/v1/settings',{quality:r.value}).then(show).catch(e=>fail(e.message)));
+$('swap').onclick=()=>{const f=$('from').value,t=$('to').value;$('from').value=t;$('to').value=f==='auto'?(t==='en'?'es':'en'):f;if($('out').textContent)$('in').value=$('out').textContent;$('out').textContent=''};
+$('go').onclick=async()=>{
+  if(!$('in').value.trim())return $('in').focus();
+  fail('');$('go').disabled=true;$('meta').textContent=txt(M.work);
+  try{const r=await api('/v1/translate',{text:$('in').value,source:$('from').value,target:$('to').value});
+    $('out').textContent=r.text;$('meta').textContent=names.of(r.source)+' → '+names.of(r.target)+' · '+nf.format(r.ms/1000)+' s'+(r.warning?' · '+txt(M.high):'')}
+  catch(e){fail(e.message);$('meta').textContent=''}
+  $('go').disabled=false};
+$('in').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('go').click()};
+addEventListener('message',e=>{
+  if(!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(e.origin)||!e.data)return;
+  if(e.data.type==='kasaii:theme'&&['dark','light'].includes(e.data.theme))document.documentElement.dataset.theme=e.data.theme;
+  if(e.data.type==='kasaii:lang'&&A.includes(e.data.lang)&&e.data.lang!==L){const u=new URL(location);u.searchParams.set('lang',e.data.lang);u.searchParams.set('theme',document.documentElement.dataset.theme);location=u}});
+load();
+</script>
+</body>
+</html>

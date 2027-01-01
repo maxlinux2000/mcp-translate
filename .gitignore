@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+models/
+mcp.json
+mcp-translate.env
+settings.json
+.kasaii-installed.json
+dist-models/

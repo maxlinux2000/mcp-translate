@@ -1,0 +1,87 @@
+{
+  "fast": [
+    {
+      "id": "de-en",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-de-en/-/mt-de-en-2026.1125.0.tgz"
+      ],
+      "size": 24717532,
+      "sha256": "80a19cf9b7f546b23412b9ab3000707e7408487b87fd15ec59d90be40e71ff28",
+      "dest": "{target}/models/de-en.tgz"
+    },
+    {
+      "id": "en-de",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-de/-/mt-en-de-2026.1125.0.tgz"
+      ],
+      "size": 25162188,
+      "sha256": "a5cec48d4991ae13ea49f34e31d9b8a458e515ab1a4aee4f2c11e98c647b4ad4",
+      "dest": "{target}/models/en-de.tgz"
+    },
+    {
+      "id": "en-es",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-es/-/mt-en-es-2026.1125.0.tgz"
+      ],
+      "size": 24749820,
+      "sha256": "6187535084cd620e3eb88a9970e4cbdd57e0bfb6162fa35151f53bad522d1e77",
+      "dest": "{target}/models/en-es.tgz"
+    },
+    {
+      "id": "en-fr",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-fr/-/mt-en-fr-2026.1125.0.tgz"
+      ],
+      "size": 25191922,
+      "sha256": "e314ae01dab084f94c5d731905f1148a66cb2e25153dc36068b4c460eed37843",
+      "dest": "{target}/models/en-fr.tgz"
+    },
+    {
+      "id": "en-it",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-en-it/-/mt-en-it-2026.1125.0.tgz"
+      ],
+      "size": 26114595,
+      "sha256": "639a30e1a8bc703bff3e2264a104c6c641f5872ffe0ffcb8d24b849e050b1820",
+      "dest": "{target}/models/en-it.tgz"
+    },
+    {
+      "id": "es-en",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-es-en/-/mt-es-en-2026.1125.0.tgz"
+      ],
+      "size": 25715527,
+      "sha256": "01adbef9954d8cde0f7e6856d893cd0a48b57cbdf2f3917e0f4c352d7e0fa299",
+      "dest": "{target}/models/es-en.tgz"
+    },
+    {
+      "id": "fr-en",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-fr-en/-/mt-fr-en-2026.1125.0.tgz"
+      ],
+      "size": 25692130,
+      "sha256": "2e3e24ecbdd1efd984ffe35a3be650bcd817653156a013ffa626da9a58678cc5",
+      "dest": "{target}/models/fr-en.tgz"
+    },
+    {
+      "id": "it-en",
+      "urls": [
+        "https://registry.npmjs.org/@langle/mt-it-en/-/mt-it-en-2026.1206.0.tgz"
+      ],
+      "size": 25709183,
+      "sha256": "40bf5f87edf9e28416a0da7d041094cc45ce0214e05b90417526e05ad847fa7d",
+      "dest": "{target}/models/it-en.tgz"
+    }
+  ],
+  "high": [
+    {
+      "id": "hy-mt3",
+      "urls": [
+        "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf"
+      ],
+      "size": 1348432160,
+      "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+      "dest": "{models}/Hy-MT3/Hy-MT3-1.8B-Q4_K_M.gguf"
+    }
+  ]
+}

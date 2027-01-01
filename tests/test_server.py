@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
+"""Prueba completa sobre una instalación real: python tests/test_server.py <carpeta instalada>
+
+Con los modelos descargados traduce de verdad. La alta calidad se prueba con un llama-server simulado.
+"""
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+HOME = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 else None
+sys.path.insert(0, str(HERE.parent / "clients"))
+import kasaii_translate as client  # noqa: E402
+
+PY = HOME / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+POSIX = os.name != "nt"
+client._folder = lambda: HOME
+RUNNING = []
+
+
+def start(**env):
+    old = (HOME / "mcp.json").stat().st_mtime_ns if (HOME / "mcp.json").exists() else 0
+    cmd = ["/bin/sh", str(HOME / "start-mcp-translate.sh")] if POSIX else ["cmd", "/c", str(HOME / "start-mcp-translate.bat")]
+    p = subprocess.Popen(cmd, cwd=HOME, stdin=subprocess.DEVNULL, start_new_session=POSIX,
+                         env={**os.environ, "KASAII_LANG": "es", **env})
+    RUNNING.append(p)
+    for _ in range(250):
+        if (HOME / "mcp.json").exists() and (HOME / "mcp.json").stat().st_mtime_ns != old:
+            return p
+        time.sleep(0.1)
+    raise AssertionError("no arranca en 25 s")
+
+
+def stop(p):
+    if p in RUNNING:
+        RUNNING.remove(p)
+    if POSIX:
+        os.killpg(p.pid, signal.SIGTERM)
+    else:
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+    p.wait(15)
+
+
+def raw(path, body=None, method=None, **headers):
+    info = json.loads((HOME / "mcp.json").read_text(encoding="utf-8"))
+    req = urllib.request.Request(info["web_url"].rstrip("/") + path, None if body is None else json.dumps(body).encode(),
+                                 {k.replace("_", "-"): v for k, v in headers.items()}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+class Live(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = start()
+        cls.token = client._connection()[1]
+        cls.auth = {"Authorization": f"Bearer {cls.token}", "Content_Type": "application/json"}
+
+    @classmethod
+    def tearDownClass(cls):
+        stop(cls.p)
+
+    def test_all_pairs(self):
+        words = {"es": "La casa es grande.", "en": "The house is big.", "fr": "La maison est grande.",
+                 "it": "La casa è grande.", "de": "Das Haus ist groß."}
+        for a in words:
+            for b in words:
+                if a != b:
+                    out = client.translate(words[a], b, a, strict=True)
+                    self.assertNotEqual(out, words[a], (a, b))
+                    self.assertIn({"es": "casa", "en": "hous", "fr": "maison", "it": "casa", "de": "haus"}[b], out.lower())
+
+    def test_auto_and_same(self):
+        r = client.request("/translate", {"text": "¿Dónde está la estación?", "target": "es"})
+        self.assertEqual((r["source"], r["engine"], r["text"]), ("es", "none", "¿Dónde está la estación?"))
+
+    def test_percent_left(self):
+        for lg, bad in (("es", "izquierda"), ("it", "sinistra")):
+            out = client.translate("Low battery: 12% left. Connect the charger.", lg, "en", strict=True)
+            self.assertNotIn(bad, out)
+            self.assertIn("12%", out)
+
+    def test_other_language(self):
+        with self.assertRaises(client.TranslateError) as e:
+            client.translate("Dzisiaj jest bardzo ładna pogoda i idziemy na spacer do lasu.", "es", strict=True)
+        self.assertEqual(e.exception.code, "unsupported_language")
+
+    def test_limits_and_lang(self):
+        s, b = raw("/v1/translate", {"text": "a" * 20001, "target": "es"}, X_Kasaii_Lang="de", **self.auth)
+        self.assertEqual(s, 413)
+        self.assertIn("zu lang", b.decode())
+        s, b = raw("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+            "name": "translate_text", "arguments": {"text": "a" * 1001, "target": "es"}}}, **self.auth)
+        self.assertTrue(json.loads(b)["result"]["isError"])
+
+    def test_security(self):
+        body = {"text": "hello", "target": "es"}
+        self.assertEqual(raw("/v1/translate", body)[0], 401)
+        self.assertEqual(raw("/mcp", body)[0], 401)
+        self.assertEqual(raw("/v1/translate", body, Origin="https://evil.example", **self.auth)[0], 403)
+        self.assertEqual(raw("/v1/status", Host="evil.example")[0], 403)
+        self.assertEqual(raw("/v1/translate", body, X_Translate_UI="1", Origin="http://127.0.0.1:1")[0], 401)
+        for bad in ([], {"texts": []}, {"texts": [1], "target": "es"}, {"text": "x", "target": "xx"},
+                    {"text": "x", "target": "es", "keep": 3}, {"text": "x", "target": "es", "timeout": "z"}):
+            self.assertEqual(raw("/v1/translate", bad, **self.auth)[0], 400, bad)
+
+    def test_concurrent(self):
+        out = {}
+        ts = [threading.Thread(target=lambda i=i: out.update({i: client.translate(f"I have {i} apples.", "es", "en")}))
+              for i in range(8)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertTrue(all(str(i) in out[i] and "manzana" in out[i] for i in range(8)), out)
+
+    def test_second_instance(self):
+        r = subprocess.run([str(PY), "-X", "utf8", str(HOME / "src" / "server.py")], capture_output=True, timeout=20,
+                           encoding="utf-8", env={**os.environ, "KASAII_LANG": "es"})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ya está en marcha", r.stderr)
+
+
+class Life(unittest.TestCase):
+    def tearDown(self):
+        for p in list(RUNNING):
+            stop(p)
+
+    def test_port_taken_and_keys(self):
+        f = HOME / "mcp.json"
+        d = json.loads(f.read_text(encoding="utf-8"))
+        d["mi_clave"], d["enabled"] = 7, False
+        f.write_text(json.dumps(d), encoding="utf-8")
+        port = int(d["url"].split(":")[2].split("/")[0])
+        with socket.socket() as s:
+            if POSIX:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("127.0.0.1", port))
+            s.listen()
+            p = start()
+            n = json.loads(f.read_text(encoding="utf-8"))
+            stop(p)
+        self.assertNotIn(f":{port}/", n["url"])
+        self.assertEqual((n["mi_clave"], n["enabled"]), (7, False))
+        n.pop("mi_clave")
+        n["enabled"] = True
+        f.write_text(json.dumps(n), encoding="utf-8")
+
+    @unittest.skipUnless(POSIX, "pgrep")
+    def test_clean_stop_and_idle(self):
+        p = start(MCP_TRANSLATE_IDLE_SECONDS="1")
+        client.translate("Hello", "es", "en", strict=True)
+        find = lambda: subprocess.run(["pgrep", "-f", str(HOME / "src")], capture_output=True).stdout.split()  # noqa: E731
+        self.assertTrue(find())
+        time.sleep(8)
+        self.assertFalse(find(), "el motor no se ha descargado")
+        self.assertIn("Hola", client.translate("Hello", "es", "en", strict=True))
+        stop(p)
+        time.sleep(0.5)
+        self.assertFalse(find())
+
+    @unittest.skipUnless(POSIX, "sh")
+    def test_high_quality(self):
+        ia = HOME.parent.parent / "test-ia"
+        model = ia / "Modelos" / "Hy-MT3" / "Hy-MT3-1.8B-Q4_K_M.gguf"
+        model.parent.mkdir(parents=True, exist_ok=True)
+        with open(model, "wb") as f:
+            f.truncate(1348432160)      # fichero vacío del tamaño justo
+        fake = HERE / "fake_llama.py"
+        fake.chmod(0o755)
+        try:
+            p = start(IA_DIR=str(ia), KASAII_LLAMA_SERVER=str(fake))
+            r = client.request("/translate", {"text": "Run `ls` now", "target": "es", "source": "en", "quality": "high"})
+            self.assertEqual((r["engine"], r["text"]), ("hy-mt3", "HQ Run `ls` now"))
+            stop(p)
+            p = start(IA_DIR=str(ia), KASAII_LLAMA_SERVER="/bin/false")
+            r = client.request("/translate", {"text": "Good morning", "target": "es", "source": "en", "quality": "high"})
+            self.assertEqual((r["engine"], r["warning"], r["text"]), ("bergamot", "high_unavailable", "Buenos días"))
+            stop(p)
+        finally:
+            shutil.rmtree(ia)
+
+    def test_missing_models(self):
+        m, away = HOME / "models", HOME / "models-away"
+        m.rename(away)
+        try:
+            p = start()
+            self.assertFalse(client.request("/status")["ready"])
+            self.assertEqual(client.translate("Low battery", "es"), "Low battery")
+            with self.assertRaises(client.TranslateError) as e:
+                client.translate("Low battery", "es", strict=True)
+            self.assertEqual(e.exception.code, "model_missing")
+            stop(p)
+        finally:
+            shutil.rmtree(m, ignore_errors=True)
+            away.rename(m)
+
+
+if __name__ == "__main__":
+    unittest.main()

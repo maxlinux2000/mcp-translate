@@ -1,0 +1,4 @@
+# Detección de idioma (Apache-2.0)
+eld==1.0.6
+# Node.js incluido: ejecuta el motor Bergamot. La serie 22 admite macOS 11 o posterior
+nodejs-wheel-binaries==22.20.0
