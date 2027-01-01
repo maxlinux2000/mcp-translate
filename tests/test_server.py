@@ -2,7 +2,8 @@
 # Copyright (C) 2026 maxlinux2000
 """Prueba completa sobre una instalación real: python tests/test_server.py <carpeta instalada>
 
-Con los modelos descargados traduce de verdad. La alta calidad se prueba con un llama-server simulado.
+La carpeta es la de la instalación (por ejemplo ~/IA/MCP/translate), no la del código.
+Traduce de verdad con los modelos descargados; lo que necesite uno que falta se salta. La alta calidad se prueba con un llama-server simulado.
 """
 import json
 import os
@@ -19,7 +20,9 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-HOME = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 else None
+if len(sys.argv) < 2 or not (Path(sys.argv[1]) / ".venv").is_dir():
+    sys.exit("Uso: python tests/test_server.py <carpeta instalada>, por ejemplo ~/IA/MCP/translate")
+HOME = Path(sys.argv.pop(1)).resolve()
 sys.path.insert(0, str(HERE.parent / "clients"))
 import kasaii_translate as client  # noqa: E402
 
@@ -27,6 +30,17 @@ PY = HOME / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python"
 POSIX = os.name != "nt"
 client._folder = lambda: HOME
 RUNNING = []
+CATALOG = json.loads((HOME / "src" / "catalog.json").read_text(encoding="utf-8"))["fast"]
+
+
+def have(src, dst):
+    """¿Están los modelos para traducir de src a dst? Entre dos idiomas que no son el inglés hacen falta dos."""
+    need = [f"{src}-{dst}"] if "en" in (src, dst) else [f"{src}-en", f"en-{dst}"]
+    return all((HOME / "models" / f"{d['id']}.tgz").is_file() for d in CATALOG if d["id"] in need)
+
+
+def needs(src, dst):
+    return unittest.skipUnless(have(src, dst), f"falta el modelo {src}-{dst}")
 
 
 def start(**env):
@@ -79,7 +93,11 @@ class Live(unittest.TestCase):
                  "it": "La casa è grande.", "de": "Das Haus ist groß."}
         for a in words:
             for b in words:
-                if a != b:
+                if a == b:
+                    continue
+                with self.subTest(par=f"{a}-{b}"):
+                    if not have(a, b):
+                        self.skipTest("falta el modelo")
                     out = client.translate(words[a], b, a, strict=True)
                     self.assertNotEqual(out, words[a], (a, b))
                     self.assertIn({"es": "casa", "en": "hous", "fr": "maison", "it": "casa", "de": "haus"}[b], out.lower())
@@ -90,9 +108,17 @@ class Live(unittest.TestCase):
 
     def test_percent_left(self):
         for lg, bad in (("es", "izquierda"), ("it", "sinistra")):
+            if not have("en", lg):
+                self.skipTest(f"falta el modelo en-{lg}")
             out = client.translate("Low battery: 12% left. Connect the charger.", lg, "en", strict=True)
             self.assertNotIn(bad, out)
             self.assertIn("12%", out)
+
+    @needs("es", "en")
+    def test_single_sentence(self):
+        for text, word in (("Dame una receta fácil de lentejas para cuatro personas.", "lentil"),
+                           ("¿Cuánto tiempo se cuece un huevo duro?", "cook")):
+            self.assertIn(word, client.translate(text, "en", "es", strict=True).lower())
 
     def test_other_language(self):
         with self.assertRaises(client.TranslateError) as e:
@@ -118,6 +144,7 @@ class Live(unittest.TestCase):
                     {"text": "x", "target": "es", "keep": 3}, {"text": "x", "target": "es", "timeout": "z"}):
             self.assertEqual(raw("/v1/translate", bad, **self.auth)[0], 400, bad)
 
+    @needs("en", "es")
     def test_concurrent(self):
         out = {}
         ts = [threading.Thread(target=lambda i=i: out.update({i: client.translate(f"I have {i} apples.", "es", "en")}))
@@ -158,6 +185,7 @@ class Life(unittest.TestCase):
         n["enabled"] = True
         f.write_text(json.dumps(n), encoding="utf-8")
 
+    @needs("en", "es")
     @unittest.skipUnless(POSIX, "pgrep")
     def test_clean_stop_and_idle(self):
         p = start(MCP_TRANSLATE_IDLE_SECONDS="1")
@@ -171,6 +199,7 @@ class Life(unittest.TestCase):
         time.sleep(0.5)
         self.assertFalse(find())
 
+    @needs("en", "es")
     @unittest.skipUnless(POSIX, "sh")
     def test_high_quality(self):
         ia = HOME.parent.parent / "test-ia"

@@ -82,7 +82,9 @@ function getModel(file) {
     'quiet-translation: true', 'max-length-break: 128', 'mini-batch-words: 1024', 'workspace: 128',
     'max-length-factor: 2.0', '',
   ].join('\n');
-  const m = new M.TranslationModel(config, mem('model', 256), mem('lex', 64), vocabs, null);
+  // Sin la lista corta de vocabulario (man.files.lex): acelera, pero en frases sueltas deja fuera la palabra
+  // correcta y el modelo inventa otra («lentejas» -> «lents»).
+  const m = new M.TranslationModel(config, mem('model', 256), null, vocabs, null);
   models.set(file, m);
   return m;
 }

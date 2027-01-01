@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.0.3"
 ROOT = Path(__file__).resolve().parent.parent
 IA_DIR = Path(os.environ.get("IA_DIR") or (ROOT.parent.parent if ROOT.parent.name == "MCP" else Path.home() / "IA"))
 MODELS_DIR = ROOT / "models"

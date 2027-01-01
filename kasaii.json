@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "translate",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "name": {
     "es": "Traductor",
     "en": "Translate",
@@ -23,7 +23,7 @@
     "it": "Traduce tra spagnolo, inglese, francese, italiano e tedesco. I testi non lasciano il computer. Altri moduli possono usarlo per mostrare i loro avvisi nella tua lingua.\n\nServe a capire un testo, non per documenti legali o medici. Tra due lingue diverse dall'inglese, traduce passando per l'inglese.\n\nSui computer veloci si può attivare l'alta qualità dal pannello «Traduttore» (download di 1,35 GB).",
     "de": "Übersetzt zwischen Spanisch, Englisch, Französisch, Italienisch und Deutsch. Die Texte verlassen den Computer nicht. Andere Module können damit ihre Hinweise in deiner Sprache anzeigen.\n\nEs hilft, einen Text zu verstehen, und ist nicht für juristische oder medizinische Dokumente gedacht. Zwischen zwei Sprachen außer Englisch wird über Englisch übersetzt.\n\nAuf schnellen Computern lässt sich im Bereich „Übersetzer“ die hohe Qualität aktivieren (Download von 1,35 GB)."
   },
-  "emoji": "🌐",
+  "emoji": "🔤",
   "icon": "assets/icon.svg",
   "screenshots": [
     "assets/screenshot-1.png"
@@ -242,7 +242,7 @@
   },
   "install": {
     "posix": [
-      "bash",
+      "sh",
       "install.sh",
       "--home",
       "{target}",

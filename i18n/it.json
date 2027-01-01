@@ -45,5 +45,9 @@
   "No se han podido descargar los modelos. Podrás hacerlo después desde el panel «Traductor».": "Non è stato possibile scaricare i modelli. Potrai farlo in seguito dal pannello «Traduttore».",
   "Listo. Abre KASAII o pulsa ▶ en 🧠 → Servidores MCP.": "Fatto. Apri KASAII o premi ▶ in 🧠 → Server MCP.",
   "Este servidor no instala ningún servicio: lo arranca KASAII, o su lanzador start-mcp-translate.": "Questo server non installa alcun servizio: lo avvia KASAII o il suo lanciatore start-mcp-translate.",
-  "La instalación ha fallado: {error}": "L'installazione non è riuscita: {error}"
+  "La instalación ha fallado: {error}": "L'installazione non è riuscita: {error}",
+  "Copiar el texto original": "Copia il testo originale",
+  "Copiar la traducción": "Copia la traduzione",
+  "Copiado": "Copiato",
+  "No se ha podido copiar. Selecciona el texto y cópialo a mano.": "Impossibile copiare. Seleziona il testo e copialo manualmente."
 }

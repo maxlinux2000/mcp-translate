@@ -18,6 +18,12 @@ h1{font-size:1.5rem;margin:0 0 16px}h2{font-size:1.05rem;margin:32px 0 8px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:640px){.cols{grid-template-columns:1fr}}
 textarea,.out{width:100%;min-height:190px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;font:inherit;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea,.out{display:block;padding-right:58px}.out{height:100%}
+.box{position:relative}
+.copy{position:absolute;top:6px;right:14px;width:40px;min-height:40px;padding:0;display:grid;place-items:center;border-color:transparent;color:var(--soft)}
+.copy:hover,.copy.ok{color:var(--main)}.copy svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.copy .yes,.copy.ok .no{display:none}.copy.ok .yes{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:42px}
 button{cursor:pointer}button.main{background:var(--main);color:var(--on);border-color:var(--main)}
 button:disabled{opacity:.5;cursor:default}
@@ -43,10 +49,13 @@ progress{width:100%;accent-color:var(--main)}[hidden]{display:none!important}
   <button class="main" id="go">{{Traducir}}</button>
 </div>
 <div class="cols">
-  <textarea id="in" aria-label="{{Texto original}}" placeholder="{{Escribe o pega un texto}}"></textarea>
-  <div class="out" id="out" aria-live="polite" aria-label="{{Traducción}}" role="region"></div>
+  <div class="box"><textarea id="in" aria-label="{{Texto original}}" placeholder="{{Escribe o pega un texto}}"></textarea>
+  <button class="copy" type="button" data-copy="in" title="{{Copiar el texto original}}" aria-label="{{Copiar el texto original}}" hidden><svg class="no" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="yes" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>
+  <div class="box"><div class="out" id="out" aria-live="polite" aria-label="{{Traducción}}" role="region"></div>
+  <button class="copy" type="button" data-copy="out" title="{{Copiar la traducción}}" aria-label="{{Copiar la traducción}}" hidden><svg class="no" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="yes" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>
 </div>
 <p class="soft" id="meta"></p>
+<span class="sr" id="said" role="status"></span>
 <h2>{{Calidad}}</h2>
 <label class="opt"><input type="radio" name="q" value="fast"><span><b>{{Rápida}}</b><br><span class="soft">{{Para cualquier equipo. Traduce en pocos segundos.}}</span></span></label>
 <label class="opt"><input type="radio" name="q" value="high"><span><b>{{Alta calidad}}</b><br><span class="soft">{{Para equipos rápidos: necesita unos 4 GB de memoria libre. Modelo Hy-MT3 de Tencent (licencia Apache 2.0).}}</span></span></label>
@@ -55,7 +64,7 @@ progress{width:100%;accent-color:var(--main)}[hidden]{display:none!important}
 </main>
 <script>
 const $=i=>document.getElementById(i),L=document.documentElement.lang,A=['es','en','fr','it','de'];
-const M={net:"{{La descarga ha fallado. Comprueba la conexión y vuelve a pulsar «Descargar».}}",disk:"{{No hay espacio suficiente en el disco.}}",off:"{{El traductor no responde.}}",high:"{{La alta calidad no está disponible: se ha usado la rápida.}}",work:"{{Traduciendo…}}"};
+const M={net:"{{La descarga ha fallado. Comprueba la conexión y vuelve a pulsar «Descargar».}}",disk:"{{No hay espacio suficiente en el disco.}}",off:"{{El traductor no responde.}}",high:"{{La alta calidad no está disponible: se ha usado la rápida.}}",work:"{{Traduciendo…}}",copied:"{{Copiado}}",nocopy:"{{No se ha podido copiar. Selecciona el texto y cópialo a mano.}}"};
 const txt=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
 const names=new Intl.DisplayNames([L],{type:'language'}),nf=new Intl.NumberFormat(L,{maximumFractionDigits:1});
 const size=b=>b>=1e9?nf.format(b/1e9)+' GB':nf.format(Math.round(b/1e6))+' MB';
@@ -78,7 +87,7 @@ function show(s){
 const load=()=>api('/v1/status').then(show).catch(e=>fail(e.message));
 document.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{fail('');api('/v1/download',{group:b.dataset.get}).then(show).catch(e=>fail(e.message))});
 document.querySelectorAll('[name=q]').forEach(r=>r.onchange=()=>api('/v1/settings',{quality:r.value}).then(show).catch(e=>fail(e.message)));
-$('swap').onclick=()=>{const f=$('from').value,t=$('to').value;$('from').value=t;$('to').value=f==='auto'?(t==='en'?'es':'en'):f;if($('out').textContent)$('in').value=$('out').textContent;$('out').textContent=''};
+$('swap').onclick=()=>{const f=$('from').value,t=$('to').value;$('from').value=t;$('to').value=f==='auto'?(t==='en'?'es':'en'):f;if($('out').textContent)$('in').value=$('out').textContent;$('out').textContent='';icons()};
 $('go').onclick=async()=>{
   if(!$('in').value.trim())return $('in').focus();
   fail('');$('go').disabled=true;$('meta').textContent=txt(M.work);
@@ -86,6 +95,18 @@ $('go').onclick=async()=>{
     $('out').textContent=r.text;$('meta').textContent=names.of(r.source)+' → '+names.of(r.target)+' · '+nf.format(r.ms/1000)+' s'+(r.warning?' · '+txt(M.high):'')}
   catch(e){fail(e.message);$('meta').textContent=''}
   $('go').disabled=false};
+const content=i=>i==='in'?$('in').value:$('out').textContent;
+const icons=()=>document.querySelectorAll('[data-copy]').forEach(b=>b.hidden=!content(b.dataset.copy));
+$('in').oninput=icons;new MutationObserver(icons).observe($('out'),{childList:true,characterData:true,subtree:true});icons();
+// Dentro de KASAII la página va incrustada y el navegador puede negar el portapapeles: queda el método antiguo.
+async function copy(t){
+  try{await navigator.clipboard.writeText(t);return true}catch{}
+  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;opacity:0';document.body.append(a);a.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+  fail('');if(!await copy(content(b.dataset.copy)))return fail(M.nocopy);
+  b.focus();b.classList.add('ok');$('said').textContent=txt(M.copied);
+  clearTimeout(b.t);b.t=setTimeout(()=>{b.classList.remove('ok');$('said').textContent=''},1500)});
 $('in').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('go').click()};
 addEventListener('message',e=>{
   if(!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(e.origin)||!e.data)return;

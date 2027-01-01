@@ -337,7 +337,8 @@ def write_mcp_json(port: int) -> None:
         "services": {"translate": {"version": 1, "url": f"{base}/v1"}},
     })
     data.setdefault("enabled", True)
-    data.setdefault("icon", "🌐")
+    if data.get("icon") in (None, "🌐"):      # 🌐 era el de la 1.0.1 y coincidía con el de Wikipedia
+        data["icon"] = "🔤"
     write_atomic(MCP_JSON, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
