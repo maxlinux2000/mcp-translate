@@ -29,7 +29,7 @@ translate("Low battery", "es")        # "Batería baja"; si el traductor falla, 
 | Campo | Por defecto | Qué es |
 | --- | --- | --- |
 | `text` o `texts` | obligatorio | un texto, o una lista de hasta 100 (se devuelve en el mismo orden) |
-| `target` | obligatorio | `es`, `en`, `fr`, `it` o `de` |
+| `target` | obligatorio | `es`, `en`, `fr`, `it`, `de` o cualquier idioma añadido (ver `GET /v1/languages`) |
 | `source` | `auto` | idioma de origen. Indícalo siempre que lo sepas: en textos muy cortos la detección puede fallar. Con `texts`, se supone que todos están en el mismo idioma |
 | `format` | `text` | `markdown` conserva código, enlaces, tablas, listas y títulos. La negrita se conserva si abarca toda la línea o es una etiqueta inicial; dentro de una frase se quita |
 | `quality` | `auto` | `fast`, `high`, o `auto` (lo que haya elegido el usuario) |
@@ -50,12 +50,17 @@ Respuesta:
 
 | Llamada | Para qué |
 | --- | --- |
-| `GET /v1/status` | `ready`, idiomas, pares disponibles, calidad elegida y estado de la descarga |
+| `GET /v1/status` | `ready`, `sources` y `targets` (idiomas desde los que se puede traducir y a los que se puede traducir), pares disponibles, calidad elegida y estado de la descarga |
 | `GET /v1/languages` | idiomas y pares disponibles |
-| `POST /v1/detect` `{"text"}` | `{"language": "es", "reliable": true, "other": null}`. `other` es el idioma detectado si no es uno de los cinco |
+| `POST /v1/detect` `{"text"}` | `{"language": "es", "reliable": true, "other": null}`. `other` es el idioma detectado si no está instalado |
 | `POST /v1/preload` `{"source","target"}` | carga el modelo por adelantado, para que la primera traducción no espere |
 | `POST /v1/settings` `{"quality"}` | cambia la calidad por defecto: `fast` o `high` |
-| `POST /v1/download` `{"group"}` | descarga los modelos `fast` o `high`. El progreso sale en `/v1/status` |
+| `GET /v1/catalog` | idiomas que se pueden añadir: `code`, `size`, `installed`, `reads` (se traduce desde él) y `writes` (se traduce a él) |
+| `POST /v1/catalog/refresh` | vuelve a leer la lista del registro de Mozilla |
+| `POST /v1/languages/add` `{"code"}` | descarga un idioma, o lo pone en cola si ya hay otra descarga |
+| `POST /v1/languages/cancel` `{"code"}` | lo saca de la cola o para su descarga |
+| `POST /v1/languages/remove` `{"code"}` | lo borra del equipo |
+| `POST /v1/download` `{"group"}` | descarga los modelos `fast` o `high`. El progreso y la cola salen en `/v1/status`, en `download` |
 
 ## Errores
 
@@ -68,6 +73,7 @@ Respuesta:
 | `unauthorized` | 401 | releer el token |
 | `too_long` | 413 | partir el texto por párrafos |
 | `engine_error` | 500 | mostrar el original |
+| `catalog_failed` | 502 | no hay conexión con el registro: sirve la lista anterior |
 | `model_missing`, `engine_missing`, `shutting_down` | 503 | mostrar el original |
 | `timeout` | 504 | mostrar el original |
 

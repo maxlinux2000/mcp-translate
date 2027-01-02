@@ -8,6 +8,7 @@ Traduit des textes courts entre l'espagnol, l'anglais, le français, l'italien e
 
 - Traduit depuis le chat, depuis son propre panneau et depuis d'autres modules.
 - Utilise par défaut les modèles de Firefox Translations, conçus pour les processeurs sans carte graphique.
+- Une cinquantaine d'autres langues peuvent être ajoutées (portugais, catalan, galicien, arabe, chinois…), environ 50 Mo chacune.
 - Sur les ordinateurs rapides, la haute qualité s'active avec le modèle Hy-MT3 1.8B.
 - Libère la mémoire du moteur après 2 minutes sans utilisation.
 
@@ -16,6 +17,8 @@ Il sert à comprendre un texte, pas à traduire des documents juridiques ou méd
 ## Captures d'écran
 
 ![Panneau du traducteur](assets/screenshot-1.png)
+
+![Panneau du traducteur (2)](assets/screenshot-2.png)
 
 ## Installation depuis la boutique de KASAII
 
@@ -45,7 +48,7 @@ L'installateur télécharge aussi les modèles. Ouvrez ensuite KASAII, ou lancez
 
 ## Configuration initiale
 
-Aucune n'est nécessaire. Pour activer la haute qualité, ouvrez le panneau « Traducteur », cliquez sur « Télécharger » (1,35 Go) et choisissez « Haute qualité ».
+Aucune n'est nécessaire. Pour ajouter des langues, ouvrez le panneau « Traducteur », dépliez « Plus de langues » et cliquez sur l'icône de téléchargement de chacune. « Actualiser la liste » recherche les nouvelles langues de Mozilla. Pour activer la haute qualité, ouvrez le panneau « Traducteur », cliquez sur « Télécharger » (1,35 Go) et choisissez « Haute qualité ».
 
 ## Outils
 

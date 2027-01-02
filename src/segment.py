@@ -8,8 +8,9 @@ PREFIX = re.compile(r"^(\s*(?:>\s*)*(?:#{1,6}\s+)?(?:(?:[-*+•]|\d{1,3}[.)])\s+
 RULE = re.compile(r"^\s*(?:[-*_]\s*){3,}$|^\s*\|?[\s:|-]*-{2,}[\s:|-]*$")
 EMOJI = "\u2190-\u21ff\u2300-\u27bf\u2b00-\u2bff\ufe0f\u200d\u20e3\U0001f000-\U0001faff"
 EDGE = re.compile(rf"^([\s{EMOJI}]*)(.*?)([\s{EMOJI}]*)$", re.S)
-URL = r"(?:https?://|www\.)[^\s<>()\"']+[^\s<>()\"'.,;:!?¿¡]"
-MAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+CJK = "\u3000-\u9fff\uac00-\ud7af\uff00-\uffef"     # sin espacios entre palabras: el enlace acaba donde empieza el texto
+URL = rf"(?:https?://|www\.)[^\s<>()\"'{CJK}]+[^\s<>()\"'.,;:!?¿¡{CJK}]"
+MAIL = r"[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
 COMMON = rf"{URL}|{MAIL}|\{{\{{?\w+\}}?\}}|%[sd]\b|[{EMOJI}]+"
 PATHS = r"(?<!\w)(?:~|\.{1,2})?/[\w.-]+(?:/[\w.-]*)+|\b[A-Za-z]:\\[^\s]+"
 IN_TEXT = re.compile(rf"(?:`[^`\n]+`|{COMMON}|{PATHS})")
@@ -55,7 +56,7 @@ class Doc:
         self.lit(tail)
 
     def _segment(self, core: str, md: bool) -> None:
-        prefix = next(p for p in ("X", "KX", "XQ", "QXZ") if not re.search(rf"\b{p}\d", core))
+        prefix = next(p for p in ("X", "KX", "XQ", "QXZ") if not re.search(rf"(?<![A-Za-z0-9]){p}\d", core))
         marks: dict = {}
 
         def mark(value) -> str:
@@ -75,7 +76,7 @@ class Doc:
             text = ITAL.sub(r"\2", BOLD.sub(r"\2", text))
         if self.keep:
             text = self.keep.sub(lambda m: mark(m[0]), text)
-        left = re.sub(rf"\b{prefix}\d+\b", "", text)
+        left = re.sub(rf"(?<![A-Za-z0-9]){prefix}\d+(?![A-Za-z0-9])", "", text)
         if not LETTER.search(left):
             self._emit_marks(text, marks)
             return

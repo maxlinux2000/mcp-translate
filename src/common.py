@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.0.4"
+VERSION = "1.1.0"
 ROOT = Path(__file__).resolve().parent.parent
 IA_DIR = Path(os.environ.get("IA_DIR") or (ROOT.parent.parent if ROOT.parent.name == "MCP" else Path.home() / "IA"))
 MODELS_DIR = ROOT / "models"
@@ -15,7 +15,20 @@ ENV_FILE = ROOT / "mcp-translate.env"
 SETTINGS_FILE = ROOT / "settings.json"
 MCP_JSON = ROOT / "mcp.json"
 UI_LANGS = ("es", "en", "fr", "it", "de")
-LANGS = ("es", "en", "fr", "it", "de")          # idiomas que se pueden traducir
+BASE_LANGS = ("es", "en", "fr", "it", "de")     # idiomas de serie; el resto se añade desde el panel
+NAMES = {
+    "af": "Afrikaans", "ar": "Arabic", "az": "Azerbaijani", "be": "Belarusian", "bg": "Bulgarian", "bn":
+    "Bengali", "bs": "Bosnian", "ca": "Catalan", "cs": "Czech", "da": "Danish", "de": "German", "el": "Greek",
+    "en": "English", "es": "Spanish", "et": "Estonian", "eu": "Basque", "fa": "Persian", "fi": "Finnish", "fr":
+    "French", "gl": "Galician", "gu": "Gujarati", "he": "Hebrew", "hi": "Hindi", "hr": "Croatian", "hu":
+    "Hungarian", "id": "Indonesian", "is": "Icelandic", "it": "Italian", "ja": "Japanese", "kn": "Kannada",
+    "ko": "Korean", "lt": "Lithuanian", "lv": "Latvian", "ml": "Malayalam", "mr": "Marathi", "ms": "Malay",
+    "mt": "Maltese", "nb": "Norwegian Bokmål", "nl": "Dutch", "nn": "Norwegian Nynorsk", "no": "Norwegian",
+    "pl": "Polish", "pt": "Portuguese", "ro": "Romanian", "ru": "Russian", "sk": "Slovak", "sl": "Slovenian",
+    "sq": "Albanian", "sr": "Serbian", "sv": "Swedish", "ta": "Tamil", "te": "Telugu", "th": "Thai", "tl":
+    "Filipino", "tr": "Turkish", "ug": "Uyghur", "uk": "Ukrainian", "ur": "Urdu", "vi": "Vietnamese", "zh":
+    "Chinese", "zh-Hant": "Traditional Chinese",
+}
 
 
 def write_atomic(path: Path, data: str) -> None:

@@ -5,6 +5,9 @@
 La carpeta es la de la instalación (por ejemplo ~/IA/MCP/translate), no la del código.
 Traduce de verdad con los modelos descargados; lo que necesite uno que falta se salta. La alta calidad se prueba con un llama-server simulado.
 """
+import gzip
+import hashlib
+import io
 import json
 import os
 import shutil
@@ -12,11 +15,13 @@ import signal
 import socket
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 import unittest
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -123,7 +128,7 @@ class Live(unittest.TestCase):
     def test_other_language(self):
         with self.assertRaises(client.TranslateError) as e:
             client.translate("Dzisiaj jest bardzo ładna pogoda i idziemy na spacer do lasu.", "es", strict=True)
-        self.assertEqual(e.exception.code, "unsupported_language")
+        self.assertIn(e.exception.code, ("unsupported_language", "model_missing"))   # el segundo, si el registro ya lo ofrece
 
     def test_limits_and_lang(self):
         s, b = raw("/v1/translate", {"text": "a" * 20001, "target": "es"}, X_Kasaii_Lang="de", **self.auth)
@@ -137,8 +142,10 @@ class Live(unittest.TestCase):
         body = {"text": "hello", "target": "es"}
         self.assertEqual(raw("/v1/translate", body)[0], 401)
         self.assertEqual(raw("/mcp", body)[0], 401)
-        self.assertEqual(raw("/v1/translate", body, Origin="https://evil.example", **self.auth)[0], 403)
+        self.assertEqual(raw("/v1/translate", body, Origin="https://evil.example", X_Translate_UI="1")[0], 403)
         self.assertEqual(raw("/v1/status", Host="evil.example")[0], 403)
+        # KASAII reenvía peticiones de otros equipos de casa: con el token vale cualquier Host
+        self.assertEqual(raw("/v1/status", Host="192.168.1.20:9999", **self.auth)[0], 200)
         self.assertEqual(raw("/v1/translate", body, X_Translate_UI="1", Origin="http://127.0.0.1:1")[0], 401)
         for bad in ([], {"texts": []}, {"texts": [1], "target": "es"}, {"text": "x", "target": "xx"},
                     {"text": "x", "target": "es", "keep": 3}, {"text": "x", "target": "es", "timeout": "z"}):
@@ -158,6 +165,41 @@ class Live(unittest.TestCase):
                            encoding="utf-8", env={**os.environ, "KASAII_LANG": "es"})
         self.assertEqual(r.returncode, 1)
         self.assertIn("ya está en marcha", r.stderr)
+
+
+class Bucket(BaseHTTPRequestHandler):
+    """Registro de Mozilla simulado: «gl» y «eu» son los modelos de español con otro nombre."""
+    files: dict = {}
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        data = self.files.get(self.path)
+        self.send_response(200 if data else 404)
+        self.send_header("Content-Length", str(len(data or b"")))
+        self.end_headers()
+        for i in range(0, len(data or b""), 1 << 18):
+            self.wfile.write(data[i:i + (1 << 18)])
+            time.sleep(0.005)
+
+    @classmethod
+    def build(cls):
+        models = {}
+        for pair, src in (("gl-en", "es-en"), ("en-gl", "en-es"), ("eu-en", "es-en")):
+            with tarfile.open(HOME / "models" / f"{src}.tgz") as t:
+                read = lambda n: t.extractfile(next(m for m in t if m.name.endswith("/" + n))).read()  # noqa: B023, E731
+                man = json.load(io.BytesIO(read("manifest.json")))["files"]
+                files = {}
+                for role in ("model", "vocab"):
+                    data = b"".join(read(p["path"].split("/")[-1]) for p in man[role]["parts"])
+                    path = f"models/{pair}/{role}.gz"
+                    cls.files["/" + path] = gzip.compress(data, 1)
+                    files[role] = {"path": path, "uncompressedSize": len(data), "uncompressedHash": hashlib.sha256(data).hexdigest()}
+            if pair == "eu-en":
+                files["model"]["uncompressedHash"] = "0" * 64
+            models[pair] = [{"architecture": "tiny", "releaseStatus": "Release", "files": files}]
+        cls.files["/db/models.json"] = json.dumps({"models": models}).encode()
 
 
 class Life(unittest.TestCase):
@@ -189,6 +231,40 @@ class Life(unittest.TestCase):
         d.pop("mi_clave", None)
         d["enabled"] = True
         f.write_text(json.dumps(d), encoding="utf-8")
+
+    @needs("es", "fr")
+    def test_add_languages(self):
+        Bucket.build()
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Bucket)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        cache = HOME / "models" / "registry.json"
+        old = cache.read_bytes() if cache.exists() else None
+        self.addCleanup(lambda: cache.write_bytes(old) if old else cache.unlink(missing_ok=True))
+        for f in ("gl-en", "en-gl", "eu-en"):
+            if (HOME / "models" / f"{f}.tar").exists():
+                self.skipTest("ya hay idiomas añadidos en esta instalación")
+        start(MCP_TRANSLATE_BUCKET=f"http://127.0.0.1:{srv.server_port}")
+        got = {x["code"]: x for x in client.request("/catalog/refresh", {})["languages"] if x["code"] in ("gl", "eu")}
+        self.assertEqual((got["gl"]["reads"], got["gl"]["writes"], got["eu"]["writes"]), (True, True, False))
+        with self.assertRaises(client.TranslateError) as e:
+            client.translate("Good morning", "gl", "en", strict=True)
+        self.assertEqual(e.exception.code, "model_missing")
+        client.request("/languages/add", {"code": "gl"})
+        d = client.request("/languages/add", {"code": "eu"})["download"]
+        self.assertEqual((d["group"], d["queue"]), ("gl", ["eu"]))
+        for _ in range(300):
+            s = client.request("/status")
+            if not s["download"]["running"]:
+                break
+            time.sleep(0.1)
+        self.assertEqual(s["download"]["errors"], {"eu": "download_failed"})     # sha256 falso
+        self.assertIn("gl", s["languages"])
+        self.assertEqual(client.translate("Good morning", "gl", "en", strict=True), "Buenos días")
+        self.assertIn("maison", client.translate("La casa es grande.", "fr", "gl", strict=True))
+        self.assertNotIn("gl", client.request("/languages/remove", {"code": "gl"})["languages"])
+        self.assertFalse(list((HOME / "models").glob("*gl*")))
 
     @needs("en", "es")
     @unittest.skipUnless(POSIX, "pgrep")

@@ -5,9 +5,9 @@ import re
 import threading
 import time
 
-import downloads
+import languages
 import segment
-from common import LANGS, SETTINGS_FILE, ApiError, env_int, log, read_json, write_atomic
+from common import BASE_LANGS, NAMES, SETTINGS_FILE, ApiError, env_int, log, read_json, write_atomic
 from engines import Bergamot, HyMT
 
 # Saludos y palabras sueltas: el detector estadístico no acierta con tan poco texto.
@@ -35,6 +35,9 @@ def prepare(text: str, src: str, dst: str) -> str:
     return text
 
 
+ALIASES = (("zh", "zh-Hant"), ("no", "nb"), ("no", "nn"), ("hr", "bs"))
+
+
 class Detector:
     def __init__(self):
         self._eld = None
@@ -57,14 +60,18 @@ class Detector:
         eld = self.load()
         with self.lock:
             scores = eld.detect(text[:2000]).scores()
-        known = {k: v for k, v in scores.items() if k in LANGS}
+        sources = languages.active()[0]
+        for got, real in ALIASES:       # el detector no distingue estas variantes
+            if got in scores and got not in sources and real in sources:
+                scores[real] = scores.pop(got)
+        known = {k: v for k, v in scores.items() if k in sources}
         if not known:
             top = max(scores, key=scores.get) if scores else None
             return {"language": None, "reliable": False, "other": top}
         best = max(known, key=known.get)
         top = max(scores, key=scores.get)
         rest = max((v for k, v in known.items() if k != best), default=0)
-        other = top if top not in LANGS and len(text) >= 40 else None
+        other = top if top not in sources and len(text) >= 40 else None
         return {"language": best, "reliable": not other and known[best] - rest > 0.08, "other": other}
 
 
@@ -95,24 +102,35 @@ class Translator:
         write_atomic(SETTINGS_FILE, json.dumps({**read_json(SETTINGS_FILE), "quality": value}, indent=2))
 
     def pairs(self) -> list[str]:
-        have = {k for k, d in downloads.FAST.items() if downloads.present(d)}
-        return [f"{a}-{b}" for a in LANGS for b in LANGS
-                if a != b and all(p in have for p in Bergamot.route(a, b))]
+        src, dst = languages.active()
+        return [f"{a}-{b}" for a in src for b in dst if a != b]
+
+    @staticmethod
+    def check(code: str, usable: list[str]) -> None:
+        """Error claro si un idioma no está: no es lo mismo que falte descargarlo que no existir."""
+        if code in usable:
+            return
+        if code in NAMES and (code in BASE_LANGS or any(x["code"] == code and not x["installed"] for x in languages.extras())):
+            raise ApiError("model_missing", 503, "Falta descargar un idioma: {name}. Añádelo en el panel «Traductor».",
+                           name=code)
+        raise ApiError("unsupported_language", 400, "Este idioma no está disponible: {name}.", name=code)
 
     # --- traducción -----------------------------------------------------------
     def source_of(self, text: str) -> str:
         d = self.detector.detect(text)
         if d["other"]:
-            raise ApiError("unsupported_language", 400, "Este idioma no está disponible: {name}.", name=d["other"])
+            self.check(d["other"], [])
         if not d["language"]:
             raise ApiError("undetected_language", 400, "No se reconoce el idioma. Indica cuál es el de origen.")
         return d["language"]
 
     def translate(self, texts, target, source="auto", fmt="text", quality="auto", keep=(), timeout=120) -> dict:
         t0 = time.monotonic()
-        for lg in (target, source):
-            if lg not in LANGS and not (lg == source == "auto"):
-                raise ApiError("unsupported_language", 400, "Este idioma no está disponible: {name}.", name=lg)
+        src_ok, dst_ok = languages.active()
+        if source != target:
+            self.check(target, dst_ok)
+            if source != "auto":
+                self.check(source, src_ok)
         info = {"target": target, "detected": source == "auto"}
         docs = [segment.parse(t, fmt, keep) for t in texts]
         segs = [s for d in docs for s in d.walk()]

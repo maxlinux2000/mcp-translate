@@ -16,6 +16,15 @@ body.embed main{padding-top:12px}body.embed h1{display:none}
 h1{font-size:1.5rem;margin:0 0 16px}h2{font-size:1.05rem;margin:32px 0 8px}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+details{margin-top:32px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+summary{padding:12px 16px;cursor:pointer;font-weight:600}summary span{font-weight:400}
+.more{border-top:1px solid var(--line);padding:12px 16px}
+.more .bar{margin-bottom:4px}.more input{flex:1;min-width:150px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:42px}
+#langs{list-style:none;margin:8px 0 0;padding:0;max-height:420px;overflow:auto}
+#langs li{display:flex;align-items:center;gap:12px;padding:6px 2px;border-top:1px solid var(--line)}
+#langs li>div{flex:1;min-width:0}#langs b{font-weight:500}#langs progress{display:block;height:6px;margin-top:4px}
+.ico{width:42px;padding:0;display:grid;place-items:center;flex:none}.ico svg,#refresh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico.get{color:var(--main)}#refresh{display:inline-flex;gap:8px;align-items:center}
 @media(max-width:640px){.cols{grid-template-columns:1fr}}
 textarea,.out{width:100%;min-height:190px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;font:inherit;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
 textarea,.out{display:block;padding-right:58px}.out{height:100%}
@@ -49,13 +58,24 @@ progress{width:100%;accent-color:var(--main)}[hidden]{display:none!important}
   <button class="main" id="go">{{Traducir}}</button>
 </div>
 <div class="cols">
-  <div class="box"><textarea id="in" aria-label="{{Texto original}}" placeholder="{{Escribe o pega un texto}}"></textarea>
+  <div class="box"><textarea id="in" dir="auto" aria-label="{{Texto original}}" placeholder="{{Escribe o pega un texto}}"></textarea>
   <button class="copy" type="button" data-copy="in" title="{{Copiar el texto original}}" aria-label="{{Copiar el texto original}}" hidden><svg class="no" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="yes" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>
-  <div class="box"><div class="out" id="out" aria-live="polite" aria-label="{{Traducción}}" role="region"></div>
+  <div class="box"><div class="out" id="out" dir="auto" aria-live="polite" aria-label="{{Traducción}}" role="region"></div>
   <button class="copy" type="button" data-copy="out" title="{{Copiar la traducción}}" aria-label="{{Copiar la traducción}}" hidden><svg class="no" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="yes" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>
 </div>
 <p class="soft" id="meta"></p>
 <span class="sr" id="said" role="status"></span>
+<details id="more">
+  <summary>{{Más idiomas}} <span class="soft" id="count"></span></summary>
+  <div class="more">
+    <div class="bar">
+      <input id="find" type="search" aria-label="{{Buscar un idioma}}" placeholder="{{Buscar un idioma}}">
+      <button id="refresh" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>{{Actualizar lista}}</button>
+    </div>
+    <p class="soft" id="when" role="status"></p>
+    <ul id="langs"></ul>
+  </div>
+</details>
 <h2>{{Calidad}}</h2>
 <label class="opt"><input type="radio" name="q" value="fast"><span><b>{{Rápida}}</b><br><span class="soft">{{Para cualquier equipo. Traduce en pocos segundos.}}</span></span></label>
 <label class="opt"><input type="radio" name="q" value="high"><span><b>{{Alta calidad}}</b><br><span class="soft">{{Para equipos rápidos: necesita unos 4 GB de memoria libre. Modelo Hy-MT3 de Tencent (licencia Apache 2.0).}}</span></span></label>
@@ -64,27 +84,68 @@ progress{width:100%;accent-color:var(--main)}[hidden]{display:none!important}
 </main>
 <script>
 const $=i=>document.getElementById(i),L=document.documentElement.lang,A=['es','en','fr','it','de'];
-const M={net:"{{La descarga ha fallado. Comprueba la conexión y vuelve a pulsar «Descargar».}}",disk:"{{No hay espacio suficiente en el disco.}}",off:"{{El traductor no responde.}}",high:"{{La alta calidad no está disponible: se ha usado la rápida.}}",work:"{{Traduciendo…}}",copied:"{{Copiado}}",nocopy:"{{No se ha podido copiar. Selecciona el texto y cópialo a mano.}}"};
+const M={net:"{{La descarga ha fallado. Comprueba la conexión y vuelve a pulsar «Descargar».}}",disk:"{{No hay espacio suficiente en el disco.}}",off:"{{El traductor no responde.}}",high:"{{La alta calidad no está disponible: se ha usado la rápida.}}",work:"{{Traduciendo…}}",copied:"{{Copiado}}",get:"{{Descargar}}",stop:"{{Cancelar}}",del:"{{Quitar}}",queued:"{{En cola}}",ready:"{{Instalado}}",read:"{{solo para leer: no se puede traducir a este idioma}}",write:"{{solo para escribir: no se puede traducir desde este idioma}}",none:"{{Pulsa «Actualizar lista» para ver los idiomas disponibles.}}",busy:"{{Actualizando la lista…}}",date:"{{Lista actualizada:}}",source:"{{Modelos de Firefox Translations, de Mozilla.}}",nomatch:"{{Ningún idioma coincide.}}",nocopy:"{{No se ha podido copiar. Selecciona el texto y cópialo a mano.}}"};
 const txt=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
 const names=new Intl.DisplayNames([L],{type:'language'}),nf=new Intl.NumberFormat(L,{maximumFractionDigits:1});
 const size=b=>b>=1e9?nf.format(b/1e9)+' GB':nf.format(Math.round(b/1e6))+' MB';
-for(const c of A){$('from').add(new Option(names.of(c),c));$('to').add(new Option(names.of(c),c))}
-$('to').value=L==='es'?'en':L;
+const name=c=>{const n=names.of(c);return n[0].toLocaleUpperCase(L)+n.slice(1)};
+let filled='';
+function fill(s){            // los desplegables, con lo que hay instalado
+  const k=s.sources+'|'+s.targets;if(k===filled)return;filled=k;
+  for(const[id,list]of[['from',s.sources],['to',s.targets]]){
+    const was=$(id).value;[...$(id).options].forEach(o=>o.value!=='auto'&&o.remove());
+    list.map(c=>[name(c),c]).sort((a,b)=>a[0].localeCompare(b[0],L)).forEach(([n,c])=>$(id).add(new Option(n,c)));
+    const want=was||(id==='to'?(L==='es'?'en':L):'auto');if([...$(id).options].some(o=>o.value===want))$(id).value=want}}
 let timer;
 function fail(m){$('err').textContent=m?txt(m):'';$('err').hidden=!m}
 async function api(p,b){
-  let r;try{r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Translate-UI':'1','X-Kasaii-Lang':L},body:b&&JSON.stringify(b)})}catch{throw Error(txt(M.off))}
+  let r;try{r=await fetch(p.slice(1),{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Translate-UI':'1','X-Kasaii-Lang':L},body:b&&JSON.stringify(b)})}catch{throw Error(txt(M.off))}
   const j=await r.json();if(!r.ok)throw Error(j.error.message);return j}
 function show(s){
-  const d=s.download;$('need').hidden=s.ready||d.running;$('needsize').textContent=size(s.missing_bytes);
-  $('dl').hidden=!d.running;$('prog').value=d.total?d.done/d.total:0;$('progtxt').textContent=size(d.done)+' / '+size(d.total);
+  const d=s.download,own=d.running&&(d.group==='fast'||d.group==='high');fill(s);$('need').hidden=s.ready||own||d.queue.includes('fast');$('needsize').textContent=size(s.missing_bytes);
+  $('dl').hidden=!own;$('prog').value=d.total?d.done/d.total:0;$('progtxt').textContent=size(d.done)+' / '+size(d.total);
   if(d.error)fail(d.error==='no_space'?M.disk:M.net);
   document.querySelector(`[name=q][value=${s.quality}]`).checked=true;
-  $('highbox').hidden=s.high_downloaded||d.running;$('highsize').textContent='('+size(s.high_size)+')';
+  $('highbox').hidden=s.high_downloaded||d.group==='high'||d.queue.includes('high');$('highsize').textContent='('+size(s.high_size)+')';
   document.querySelector('[value=high]').disabled=!s.high_downloaded;
-  $('nomotor').hidden=!s.high_downloaded||s.high_available;$('go').disabled=!s.ready;
-  clearTimeout(timer);if(d.running)timer=setTimeout(load,1000)}
+  $('nomotor').hidden=!s.high_downloaded||s.high_available;$('go').disabled=!s.targets.length;
+  clearTimeout(timer);if(d.running)timer=setTimeout(load,1000);progress(d)}
 const load=()=>api('/v1/status').then(show).catch(e=>fail(e.message));
+const ICON={get:'<path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/>',stop:'<path d="m6 6 12 12M18 6 6 18"/>',del:'<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/>'};
+let cat=null,dl={queue:[],errors:{}},last='';
+const act=(b,k,c)=>{b.className='ico '+k;b.dataset.k=k;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';b.title=b.ariaLabel=txt(M[k])+': '+name(c)};
+function list(){
+  if(!cat)return;
+  const q=$('find').value.trim().toLocaleLowerCase(L),ul=$('langs');ul.textContent='';
+  const all=cat.languages.map(x=>({...x,label:name(x.code)})).sort((a,b)=>b.installed-a.installed||a.label.localeCompare(b.label,L));
+  for(const x of all.filter(x=>!q||x.label.toLocaleLowerCase(L).includes(q)||x.name.toLowerCase().includes(q)||x.code===q)){
+    const li=document.createElement('li');li.dataset.code=x.code;
+    li.innerHTML='<div><b></b><br><span class="soft"></span><progress max="1" hidden></progress></div><button type="button"></button>';
+    li.querySelector('b').textContent=x.label;li.x=x;ul.append(li)}
+  $('when').textContent=!cat.languages.length?txt(M.none):ul.children.length?(cat.updated?txt(M.date)+' '+new Date(cat.updated*1000).toLocaleDateString(L)+'. ':'')+txt(M.source):txt(M.nomatch);
+  const n=all.filter(x=>x.installed).length;$('count').textContent=n?'('+n+')':'';
+  rows()}
+function rows(){
+  for(const li of $('langs').children){
+    const x=li.x,now=dl.group===x.code,wait=dl.queue.includes(x.code),e=dl.errors[x.code],s=li.querySelector('.soft'),p=li.querySelector('progress'),b=li.querySelector('button');
+    const k=x.installed?'del':now||wait?'stop':'get';if(b.dataset.k!==k)act(b,k,x.code);
+    p.hidden=!now;if(now)p.value=dl.total?dl.done/dl.total:0;
+    const way=!x.writes?' · '+txt(M.read):!x.reads?' · '+txt(M.write):'';
+    s.textContent=e&&!now&&!wait?txt(e==='no_space'?M.disk:M.net):now?size(dl.done)+' / '+size(dl.total):wait?txt(M.queued):(x.installed?txt(M.ready)+' · ':'')+size(x.size)+way;
+    s.classList.toggle('bad',!!e&&!now&&!wait)}}
+const reload=()=>api('/v1/catalog').then(c=>{cat=c;list()}).catch(e=>fail(e.message));
+function progress(d){        // al terminar uno de la cola, se vuelve a pedir la lista
+  const k=[d.group,...d.queue].join();dl=d;if(k!==last&&cat){last=k;reload()}else rows()}
+async function refresh(){
+  fail('');$('refresh').disabled=true;$('when').textContent=txt(M.busy);
+  try{cat=await api('/v1/catalog/refresh',{})}catch(e){fail(e.message)}
+  $('refresh').disabled=false;list()}
+$('refresh').onclick=refresh;$('find').oninput=list;
+$('more').ontoggle=async()=>{if($('more').open&&!cat){await reload();if(cat&&!cat.updated)refresh()}};
+$('langs').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const c=b.closest('li').dataset.code,p={get:'add',stop:'cancel',del:'remove'}[b.dataset.k];
+  fail('');api('/v1/languages/'+p,{code:c}).then(s=>{show(s);return reload()}).catch(e=>fail(e.message))};
 document.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{fail('');api('/v1/download',{group:b.dataset.get}).then(show).catch(e=>fail(e.message))});
 document.querySelectorAll('[name=q]').forEach(r=>r.onchange=()=>api('/v1/settings',{quality:r.value}).then(show).catch(e=>fail(e.message)));
 $('swap').onclick=()=>{const f=$('from').value,t=$('to').value;$('from').value=t;$('to').value=f==='auto'?(t==='en'?'es':'en'):f;if($('out').textContent)$('in').value=$('out').textContent;$('out').textContent='';icons()};

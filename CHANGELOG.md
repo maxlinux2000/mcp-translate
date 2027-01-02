@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.1.0
+
+- Más idiomas: lista plegable en el panel con unos 50 idiomas del registro oficial de Mozilla. Se actualiza con un botón, y cada idioma se descarga, se pone en cola, se cancela o se quita con su icono.
+- API: `GET /v1/catalog`, `POST /v1/catalog/refresh` y `POST /v1/languages/add`, `cancel` y `remove`. `status` y `languages` dicen desde qué idiomas y a cuáles se puede traducir. Todo lo anterior sigue igual.
+- Contrato de KASAII 2.8.0: Hy-MT3 como descarga opcional con `ram_gb`, rutas relativas en el panel y, con el token, se acepta cualquier cabecera `Host`. Hace falta KASAII 2.7.6 o posterior.
+- Los enlaces pegados a texto chino, japonés o coreano ya no se confunden con él.
+- Tareas de GitHub para comprobar todos los idiomas y para copiar los modelos de serie a este repositorio.
+
 ## 1.0.4
 
 - En macOS el servidor podía tardar más de 30 s en arrancar, por una consulta al DNS que no hacía falta. KASAII solo espera 25 s.

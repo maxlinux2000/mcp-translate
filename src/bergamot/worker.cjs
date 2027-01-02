@@ -48,13 +48,14 @@ function loadRuntime() {
 
 // Lee el paquete .tgz en memoria: no se descomprime nada en el disco.
 function readTgz(file) {
-  const tar = zlib.gunzipSync(fs.readFileSync(file));
+  const plain = (b) => (b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b);
+  const tar = plain(fs.readFileSync(file));
   const out = {};
   for (let p = 0; p + 512 <= tar.length;) {
     const name = tar.toString('utf8', p, p + 100).replace(/\0.*$/s, '');
     if (!name) break;
     const size = parseInt(tar.toString('ascii', p + 124, p + 136).trim(), 8) || 0;
-    out[path.posix.basename(name)] = tar.subarray(p + 512, p + 512 + size);
+    out[path.posix.basename(name)] = plain(tar.subarray(p + 512, p + 512 + size));
     p += 512 + Math.ceil(size / 512) * 512;
   }
   return out;
@@ -75,7 +76,8 @@ function getModel(file) {
   const man = JSON.parse(files['manifest.json'].toString('utf8'));
   const mem = (key, al) => aligned(man.files[key].parts.map((p) => files[p.path]), man.files[key].size, al);
   const vocabs = new M.AlignedMemoryList();
-  vocabs.push_back(mem('vocab', 64));
+  // Chino, japonés y coreano usan un vocabulario para cada idioma.
+  for (const v of man.files.vocab ? ['vocab'] : ['srcvocab', 'trgvocab']) vocabs.push_back(mem(v, 64));
   const config = [
     'beam-size: 1', 'normalize: 1.0', 'word-penalty: 0', 'cpu-threads: 0', 'skip-cost: true',
     `gemm-precision: ${man.gemmPrecision || 'int8shiftAlphaAll'}`, 'alignment: soft', 'quiet: true',

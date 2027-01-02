@@ -8,6 +8,7 @@
 
 - Übersetzt aus dem Chat, im eigenen Bereich und für andere Module.
 - Verwendet standardmäßig die Modelle von Firefox Translations, die für Prozessoren ohne Grafikkarte gedacht sind.
+- Etwa 50 weitere Sprachen lassen sich hinzufügen (Portugiesisch, Katalanisch, Galicisch, Arabisch, Chinesisch …), je etwa 50 MB.
 - Auf schnellen Computern lässt sich mit dem Modell Hy-MT3 1.8B die hohe Qualität aktivieren.
 - Gibt den Speicher der Engine nach 2 Minuten ohne Nutzung frei.
 
@@ -16,6 +17,8 @@ Es hilft, einen Text zu verstehen, und ist nicht für juristische oder medizinis
 ## Screenshots
 
 ![Bereich des Übersetzers](assets/screenshot-1.png)
+
+![Bereich des Übersetzers (2)](assets/screenshot-2.png)
 
 ## Installation über den KASAII-Store
 
@@ -45,7 +48,7 @@ Das Installationsprogramm lädt auch die Modelle herunter. Öffne danach KASAII 
 
 ## Ersteinrichtung
 
-Keine erforderlich. Für die hohe Qualität öffne den Bereich „Übersetzer“, klicke auf „Herunterladen“ (1,35 GB) und wähle „Hohe Qualität“.
+Keine erforderlich. Um Sprachen hinzuzufügen, öffne den Bereich „Übersetzer“, klappe „Weitere Sprachen“ auf und klicke bei jeder Sprache auf das Download-Symbol. „Liste aktualisieren“ sucht nach neuen Sprachen von Mozilla. Für die hohe Qualität öffne den Bereich „Übersetzer“, klicke auf „Herunterladen“ (1,35 GB) und wähle „Hohe Qualität“.
 
 ## Werkzeuge
 

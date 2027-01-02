@@ -49,5 +49,21 @@
   "Copiar el texto original": "Copy original text",
   "Copiar la traducción": "Copy translation",
   "Copiado": "Copied",
-  "No se ha podido copiar. Selecciona el texto y cópialo a mano.": "The text could not be copied. Select it and copy it manually."
+  "No se ha podido copiar. Selecciona el texto y cópialo a mano.": "The text could not be copied. Select it and copy it manually.",
+  "No se ha podido actualizar la lista. Comprueba la conexión.": "The list could not be updated. Check your connection.",
+  "Falta descargar un idioma: {name}. Añádelo en el panel «Traductor».": "A language has not been downloaded: {name}. Add it in the “Translate” panel.",
+  "Más idiomas": "More languages",
+  "Buscar un idioma": "Search for a language",
+  "Actualizar lista": "Refresh list",
+  "Cancelar": "Cancel",
+  "Quitar": "Remove",
+  "En cola": "Queued",
+  "Instalado": "Installed",
+  "solo para leer: no se puede traducir a este idioma": "read only: you cannot translate into this language",
+  "solo para escribir: no se puede traducir desde este idioma": "write only: you cannot translate from this language",
+  "Pulsa «Actualizar lista» para ver los idiomas disponibles.": "Press “Refresh list” to see the available languages.",
+  "Actualizando la lista…": "Refreshing the list…",
+  "Lista actualizada:": "List updated:",
+  "Modelos de Firefox Translations, de Mozilla.": "Firefox Translations models by Mozilla.",
+  "Ningún idioma coincide.": "No matching language."
 }

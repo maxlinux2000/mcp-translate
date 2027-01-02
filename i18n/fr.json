@@ -49,5 +49,21 @@
   "Copiar el texto original": "Copier le texte original",
   "Copiar la traducción": "Copier la traduction",
   "Copiado": "Copié",
-  "No se ha podido copiar. Selecciona el texto y cópialo a mano.": "Impossible de copier. Sélectionnez le texte et copiez-le manuellement."
+  "No se ha podido copiar. Selecciona el texto y cópialo a mano.": "Impossible de copier. Sélectionnez le texte et copiez-le manuellement.",
+  "No se ha podido actualizar la lista. Comprueba la conexión.": "La liste n'a pas pu être actualisée. Vérifiez la connexion.",
+  "Falta descargar un idioma: {name}. Añádelo en el panel «Traductor».": "Une langue n'a pas été téléchargée : {name}. Ajoutez-la dans le panneau « Traducteur ».",
+  "Más idiomas": "Plus de langues",
+  "Buscar un idioma": "Rechercher une langue",
+  "Actualizar lista": "Actualiser la liste",
+  "Cancelar": "Annuler",
+  "Quitar": "Supprimer",
+  "En cola": "En attente",
+  "Instalado": "Installée",
+  "solo para leer: no se puede traducir a este idioma": "lecture seule : impossible de traduire vers cette langue",
+  "solo para escribir: no se puede traducir desde este idioma": "écriture seule : impossible de traduire depuis cette langue",
+  "Pulsa «Actualizar lista» para ver los idiomas disponibles.": "Cliquez sur « Actualiser la liste » pour voir les langues disponibles.",
+  "Actualizando la lista…": "Actualisation de la liste…",
+  "Lista actualizada:": "Liste actualisée :",
+  "Modelos de Firefox Translations, de Mozilla.": "Modèles de Firefox Translations, par Mozilla.",
+  "Ningún idioma coincide.": "Aucune langue ne correspond."
 }

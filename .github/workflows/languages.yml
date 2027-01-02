@@ -1,0 +1,11 @@
+# Comprueba TODOS los idiomas del registro de Mozilla. Se lanza a mano (Run workflow); tarda y descarga unos 2 GB.
+name: languages
+on: workflow_dispatch
+jobs:
+  languages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./install.sh --home "$PWD/ia/MCP/translate" --no-service --no-models -y
+      - run: ia/MCP/translate/.venv/bin/python -X utf8 tools/check_languages.py ia/MCP/translate

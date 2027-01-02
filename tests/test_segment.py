@@ -58,6 +58,39 @@ class Fixes(unittest.TestCase):
         self.assertEqual(prepare("3% left.", "en", "de"), "3% left.")
 
 
+class Cjk(unittest.TestCase):
+    def test_url_ends_at_text(self):
+        d = segment.parse("访问https://a.b/c下载文件，联系a@b.com谢谢", "text")
+        self.assertEqual(list(d.segments[0]["marks"].values()), ["https://a.b/c", "a@b.com"])
+
+
+class Registry(unittest.TestCase):
+    H = "a" * 64
+
+    def entry(self, arch="base-memory", status="Release", path="models/x/model.gz", **files):
+        f = {"model": {"path": path, "uncompressedSize": 1000, "uncompressedHash": self.H}, "vocab": {"path": "models/x/v.gz"}}
+        return {"architecture": arch, "releaseStatus": status, "files": {**f, **files}}
+
+    def test_parse(self):
+        from languages import parse
+        got = parse({"models": {
+            "pl-en": [self.entry("tiny", path="models/t"), self.entry(path="models/b")],
+            "en-ko": [self.entry("base", "Release Desktop")],
+            "en-zh_hant": [self.entry(vocab=None, srcVocab={"path": "models/s"}, trgVocab={"path": "models/t"})],
+            "az-en": [self.entry(status="Nightly")], "sr-en": [self.entry(status=None)],
+            "xx-en": [self.entry(path="models/../../etc")], "yy-en": [self.entry(path="https://evil/x")],
+            "es-fr": [self.entry()], "../a-en": [self.entry()], "zz-en": "roto", "en-qq": [self.entry(vocab=None)]}})
+        self.assertEqual(set(got), {"pl-en", "en-ko", "en-zh-Hant"})
+        self.assertEqual(got["pl-en"]["files"]["model"]["path"], "models/b")
+
+    def test_route(self):
+        from languages import route
+        have = {"es-en", "en-es", "hbs-en", "en-hr"}
+        self.assertEqual(route("hr", "es", have), ["hbs-en", "en-es"])
+        self.assertEqual(route("en", "hr", have), ["en-hr"])
+        self.assertIsNone(route("es", "pl", have))
+
+
 class Startup(unittest.TestCase):
     def test_no_dns(self):
         """Abrir el puerto no consulta el DNS: en macOS tardaba más de los 25 s que espera KASAII."""
@@ -87,8 +120,8 @@ class I18n(unittest.TestCase):
     def test_card(self):
         card = json.loads((ROOT / "kasaii.json").read_text(encoding="utf-8"))
         cat = json.loads((ROOT / "src" / "catalog.json").read_text(encoding="utf-8"))["fast"]
-        self.assertEqual([{k: d[k] for k in cat[0]} for d in card["downloads"]], cat)
-        self.assertLessEqual(len(card["downloads"]), 8)
+        self.assertEqual([{k: d[k] for k in cat[0]} for d in card["downloads"] if not d.get("optional")], cat)
+        self.assertLessEqual(len(card["downloads"]), 16)
         from common import VERSION
         self.assertEqual(card["version"], VERSION)
 

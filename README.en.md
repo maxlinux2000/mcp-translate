@@ -8,6 +8,7 @@ Translates short texts between Spanish, English, French, Italian and German, off
 
 - Translates from the chat, from its own panel and from other modules.
 - By default it uses the Firefox Translations models, designed for processors without a graphics card.
+- You can add about 50 more languages (Portuguese, Catalan, Galician, Arabic, Chinese…), about 50 MB each.
 - On fast computers you can turn on high quality with the Hy-MT3 1.8B model.
 - It frees the engine's memory after 2 minutes without use.
 
@@ -16,6 +17,8 @@ It helps you understand a text; it is not meant for legal or medical documents. 
 ## Screenshots
 
 ![Translator panel](assets/screenshot-1.png)
+
+![Translator panel (2)](assets/screenshot-2.png)
 
 ## Installing from the KASAII store
 
@@ -45,7 +48,7 @@ The installer also downloads the models. Then open KASAII, or run `start-mcp-tra
 
 ## Initial setup
 
-None is needed. To turn on high quality, open the “Translate” panel, press “Download” (1.35 GB) and choose “High quality”.
+None is needed. To add languages, open the “Translate” panel, expand “More languages” and press the download icon of each one. “Refresh list” looks for new languages from Mozilla. To turn on high quality, open the “Translate” panel, press “Download” (1.35 GB) and choose “High quality”.
 
 ## Tools
 

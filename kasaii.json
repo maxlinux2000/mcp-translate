@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "translate",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "name": {
     "es": "Traductor",
     "en": "Translate",
@@ -17,16 +17,17 @@
     "de": "Übersetzt kurze Texte offline, auch auf langsamen Computern."
   },
   "description": {
-    "es": "Traduce entre español, inglés, francés, italiano y alemán. Los textos no salen del equipo. Otros módulos pueden usarlo para mostrar sus avisos en tu idioma.\n\nSirve para entender un texto, no para documentos legales o médicos. Entre dos idiomas que no sean el inglés, traduce pasando por el inglés.\n\nEn equipos rápidos se puede activar la alta calidad desde el panel «Traductor» (descarga de 1,35 GB).",
-    "en": "Translates between Spanish, English, French, Italian and German. Texts never leave the computer. Other modules can use it to show their notifications in your language.\n\nIt helps you understand a text; it is not meant for legal or medical documents. Between two languages other than English, it translates through English.\n\nOn fast computers you can turn on high quality in the “Translate” panel (1.35 GB download).",
-    "fr": "Traduit entre l'espagnol, l'anglais, le français, l'italien et l'allemand. Les textes ne quittent pas l'ordinateur. D'autres modules peuvent l'utiliser pour afficher leurs notifications dans votre langue.\n\nIl sert à comprendre un texte, pas à traduire des documents juridiques ou médicaux. Entre deux langues autres que l'anglais, il passe par l'anglais.\n\nSur les ordinateurs rapides, la haute qualité s'active dans le panneau « Traducteur » (téléchargement de 1,35 Go).",
-    "it": "Traduce tra spagnolo, inglese, francese, italiano e tedesco. I testi non lasciano il computer. Altri moduli possono usarlo per mostrare i loro avvisi nella tua lingua.\n\nServe a capire un testo, non per documenti legali o medici. Tra due lingue diverse dall'inglese, traduce passando per l'inglese.\n\nSui computer veloci si può attivare l'alta qualità dal pannello «Traduttore» (download di 1,35 GB).",
-    "de": "Übersetzt zwischen Spanisch, Englisch, Französisch, Italienisch und Deutsch. Die Texte verlassen den Computer nicht. Andere Module können damit ihre Hinweise in deiner Sprache anzeigen.\n\nEs hilft, einen Text zu verstehen, und ist nicht für juristische oder medizinische Dokumente gedacht. Zwischen zwei Sprachen außer Englisch wird über Englisch übersetzt.\n\nAuf schnellen Computern lässt sich im Bereich „Übersetzer“ die hohe Qualität aktivieren (Download von 1,35 GB)."
+    "es": "Traduce entre español, inglés, francés, italiano y alemán, y se pueden añadir unos 50 idiomas más desde su panel. Los textos no salen del equipo. Otros módulos pueden usarlo para mostrar sus avisos en tu idioma.\n\nSirve para entender un texto, no para documentos legales o médicos. Entre dos idiomas que no sean el inglés, traduce pasando por el inglés.\n\nEn equipos rápidos se puede activar la alta calidad desde el panel «Traductor» (descarga de 1,35 GB).",
+    "en": "Translates between Spanish, English, French, Italian and German, and you can add about 50 more languages from its panel. Texts never leave the computer. Other modules can use it to show their notifications in your language.\n\nIt helps you understand a text; it is not meant for legal or medical documents. Between two languages other than English, it translates through English.\n\nOn fast computers you can turn on high quality in the “Translate” panel (1.35 GB download).",
+    "fr": "Traduit entre l'espagnol, l'anglais, le français, l'italien et l'allemand ; une cinquantaine d'autres langues s'ajoutent depuis son panneau. Les textes ne quittent pas l'ordinateur. D'autres modules peuvent l'utiliser pour afficher leurs notifications dans votre langue.\n\nIl sert à comprendre un texte, pas à traduire des documents juridiques ou médicaux. Entre deux langues autres que l'anglais, il passe par l'anglais.\n\nSur les ordinateurs rapides, la haute qualité s'active dans le panneau « Traducteur » (téléchargement de 1,35 Go).",
+    "it": "Traduce tra spagnolo, inglese, francese, italiano e tedesco, e dal pannello si possono aggiungere circa 50 altre lingue. I testi non lasciano il computer. Altri moduli possono usarlo per mostrare i loro avvisi nella tua lingua.\n\nServe a capire un testo, non per documenti legali o medici. Tra due lingue diverse dall'inglese, traduce passando per l'inglese.\n\nSui computer veloci si può attivare l'alta qualità dal pannello «Traduttore» (download di 1,35 GB).",
+    "de": "Übersetzt zwischen Spanisch, Englisch, Französisch, Italienisch und Deutsch; etwa 50 weitere Sprachen lassen sich im Bereich des Übersetzers hinzufügen. Die Texte verlassen den Computer nicht. Andere Module können damit ihre Hinweise in deiner Sprache anzeigen.\n\nEs hilft, einen Text zu verstehen, und ist nicht für juristische oder medizinische Dokumente gedacht. Zwischen zwei Sprachen außer Englisch wird über Englisch übersetzt.\n\nAuf schnellen Computern lässt sich im Bereich „Übersetzer“ die hohe Qualität aktivieren (Download von 1,35 GB)."
   },
   "emoji": "🔤",
   "icon": "assets/icon.svg",
   "screenshots": [
-    "assets/screenshot-1.png"
+    "assets/screenshot-1.png",
+    "assets/screenshot-2.png"
   ],
   "category": "utilities",
   "tags": [
@@ -229,15 +230,33 @@
       "size": 25709183,
       "sha256": "40bf5f87edf9e28416a0da7d041094cc45ce0214e05b90417526e05ad847fa7d",
       "dest": "{target}/models/it-en.tgz"
+    },
+    {
+      "id": "hy-mt3",
+      "optional": true,
+      "ram_gb": 4,
+      "label": {
+        "es": "Alta calidad (Hy-MT3), para equipos rápidos",
+        "en": "High quality (Hy-MT3), for fast computers",
+        "fr": "Haute qualité (Hy-MT3), pour ordinateurs rapides",
+        "it": "Alta qualità (Hy-MT3), per computer veloci",
+        "de": "Hohe Qualität (Hy-MT3), für schnelle Computer"
+      },
+      "urls": [
+        "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf"
+      ],
+      "size": 1348432160,
+      "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+      "dest": "{models}/Hy-MT3/Hy-MT3-1.8B-Q4_K_M.gguf"
     }
   ],
   "permissions": {
     "network": {
-      "es": "Solo para descargar los modelos de traducción. Los textos no salen del equipo.",
-      "en": "Only to download the translation models. Texts never leave the computer.",
-      "fr": "Uniquement pour télécharger les modèles de traduction. Les textes ne quittent pas l'ordinateur.",
-      "it": "Solo per scaricare i modelli di traduzione. I testi non lasciano il computer.",
-      "de": "Nur zum Herunterladen der Übersetzungsmodelle. Die Texte verlassen den Computer nicht."
+      "es": "Solo para descargar los modelos y la lista de idiomas. Los textos no salen del equipo.",
+      "en": "Only to download the models and the list of languages. Texts never leave the computer.",
+      "fr": "Uniquement pour télécharger les modèles et la liste des langues. Les textes ne quittent pas l'ordinateur.",
+      "it": "Solo per scaricare i modelli e l'elenco delle lingue. I testi non lasciano il computer.",
+      "de": "Nur zum Herunterladen der Modelle und der Sprachliste. Die Texte verlassen den Computer nicht."
     }
   },
   "install": {

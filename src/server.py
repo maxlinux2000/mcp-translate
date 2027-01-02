@@ -19,9 +19,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import downloads
-from common import (ENV_FILE, LANGS, MCP_JSON, VERSION, ApiError, env_int, every, load_env, log, norm_lang,
+import languages
+from common import (BASE_LANGS, ENV_FILE, NAMES, MCP_JSON, VERSION, ApiError, env_int, every, load_env, log, norm_lang,
                     read_json, tr, ui_lang, write_atomic)
-from engines import NAMES
 from translator import Translator
 
 PORT = 10030
@@ -32,16 +32,16 @@ QUALITIES = ("auto", "fast", "high")
 
 TOOLS = [
     {"name": "translate_text", "title": "Translate text",
-     "description": "Translate a short text between Spanish, English, French, Italian and German. Runs locally. "
+     "description": "Translate a short text between the installed languages. Runs locally. "
                     "Return the translation to the user as is.",
      "inputSchema": {"type": "object", "required": ["text", "target"], "properties": {
          "text": {"type": "string", "description": "Text to translate"},
-         "target": {"type": "string", "enum": list(LANGS), "description": "Target language code"},
-         "source": {"type": "string", "enum": ["auto", *LANGS], "default": "auto"},
+         "target": {"type": "string", "description": "Target language code"},
+         "source": {"type": "string", "default": "auto"},
          "quality": {"type": "string", "enum": list(QUALITIES), "default": "auto",
                      "description": "Leave as auto unless the user asks for a better translation (high)"}}}},
     {"name": "detect_language", "title": "Detect language",
-     "description": "Detect whether a text is in Spanish, English, French, Italian or German.",
+     "description": "Detect the language of a text.",
      "inputSchema": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}}}},
     {"name": "list_languages", "title": "List languages",
      "description": "List the translation languages and pairs that are ready to use.",
@@ -62,12 +62,14 @@ class App:
 
     # --- operaciones ------------------------------------------------------------
     def status(self) -> dict:
-        fast = [d for d in downloads.group("fast") if not downloads.present(d)]
+        fast = downloads.missing("fast")
+        src, dst = languages.active()
         return {"name": "translate", "version": VERSION, "api": 1, "ready": not fast,
-                "languages": list(LANGS), "pairs": self.tr.pairs(), "quality": self.tr.quality,
+                "languages": [c for c in src if c in dst],
+                "sources": src, "targets": dst, "pairs": self.tr.pairs(), "quality": self.tr.quality,
                 "high_available": self.tr.high.available(), "high_downloaded": downloads.present(downloads.HIGH),
                 "high_size": downloads.HIGH["size"], "missing_bytes": sum(d["size"] for d in fast),
-                "max_chars": self.api_max, "download": dict(self.dl.state)}
+                "max_chars": self.api_max, "download": self.dl.state}
 
     def translate(self, body: dict, limit: int) -> dict:
         single = "texts" not in body
@@ -96,14 +98,38 @@ class App:
         if (method, path) == ("GET", "/v1/status"):
             return self.status()
         if (method, path) == ("GET", "/v1/languages"):
-            return {"languages": [{"code": c, "name": NAMES[c]} for c in LANGS], "pairs": self.tr.pairs()}
+            src, dst = languages.active()
+            return {"languages": [{"code": c, "name": NAMES.get(c, c), "source": c in src, "target": c in dst}
+                                  for c in dict.fromkeys(src + dst)], "pairs": self.tr.pairs()}
+        if (method, path) == ("GET", "/v1/catalog"):
+            return self.catalog()
+        if (method, path) == ("POST", "/v1/catalog/refresh"):
+            try:
+                languages.refresh()
+            except (OSError, ValueError) as e:
+                log("lista de idiomas:", repr(e))
+                raise ApiError("catalog_failed", 502, "No se ha podido actualizar la lista. Comprueba la conexión.") from e
+            return self.catalog()
+        if method == "POST" and path in ("/v1/languages/add", "/v1/languages/cancel", "/v1/languages/remove"):
+            code = body.get("code")
+            lang = next((x for x in languages.extras() if x["code"] == code), None)
+            if not lang:
+                raise ApiError("unsupported_language", 400, "Este idioma no está disponible: {name}.", name=code)
+            if path.endswith("add"):
+                if not lang["installed"]:
+                    self.dl.add(code)
+            else:
+                self.dl.cancel(code)
+                if path.endswith("remove"):
+                    languages.remove(code)
+            return self.status()
         if (method, path) == ("POST", "/v1/translate"):
             return self.translate(body, self.api_max)
         if (method, path) == ("POST", "/v1/detect"):
             return self.tr.detector.detect(str(body.get("text") or ""))
         if (method, path) == ("POST", "/v1/preload"):
             src, dst = body.get("source"), body.get("target")
-            if src not in LANGS or dst not in LANGS or src == dst:
+            if f"{src}-{dst}" not in self.tr.pairs():
                 raise ApiError("bad_request", 400, "La petición no es válida.")
             threading.Thread(target=self._preload, args=(src, dst), daemon=True).start()
             return {"ok": True}
@@ -115,9 +141,24 @@ class App:
         if (method, path) == ("POST", "/v1/download"):
             if body.get("group") not in ("fast", "high"):
                 raise ApiError("bad_request", 400, "La petición no es válida.")
-            self.dl.start(body["group"])
+            self.dl.add(body["group"])
             return self.status()
         raise ApiError("not_found", 404, "Esa dirección no existe.")
+
+    @staticmethod
+    def catalog() -> dict:
+        return {"updated": read_json(languages.CACHE).get("updated"), "languages": languages.extras()}
+
+    @staticmethod
+    def tools() -> list[dict]:
+        """Las herramientas, con los idiomas que hay descargados en este momento."""
+        src, dst = languages.active()
+        out = json.loads(json.dumps(TOOLS))
+        props = out[0]["inputSchema"]["properties"]
+        props["target"]["enum"] = dst or list(BASE_LANGS)
+        props["source"]["enum"] = ["auto", *(src or BASE_LANGS)]
+        out[0]["description"] += " Languages: " + ", ".join(NAMES.get(c, c) for c in dst or BASE_LANGS) + "."
+        return out
 
     def _preload(self, src, dst):
         try:
@@ -141,7 +182,7 @@ class App:
         elif method == "ping":
             out["result"] = {}
         elif method == "tools/list":
-            out["result"] = {"tools": TOOLS}
+            out["result"] = {"tools": self.tools()}
         elif method == "tools/call":
             args = params.get("arguments") or {}
             try:
@@ -192,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
         raw = b"" if data is None else data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode()
         self.send_response(status)
         origin = self.headers.get("Origin")
-        if origin:
+        if origin and LOCAL.match(urlsplit(origin).netloc):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         if raw:
@@ -213,11 +254,12 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return origin is None or bool(LOCAL.match(urlsplit(origin).netloc))
 
-    def authorized(self) -> bool:
+    def has_token(self) -> bool:
         got = self.headers.get("Authorization") or ""
-        if self.app.token and hmac.compare_digest(got.encode(), f"Bearer {self.app.token}".encode()):
-            return True
-        if not self.app.token:
+        return bool(self.app.token) and hmac.compare_digest(got.encode(), f"Bearer {self.app.token}".encode())
+
+    def authorized(self) -> bool:
+        if self.has_token():
             return True
         # La página propia: cabecera que otro origen no puede poner sin permiso, y mismo origen.
         origin = self.headers.get("Origin")
@@ -235,7 +277,8 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(size) if size else b""
         url = urlsplit(self.path)
         try:
-            if not self.local():
+            # Con el token vale cualquier Host: es KASAII, que reenvía la petición de otro equipo de casa.
+            if not (self.has_token() or self.local()):
                 self.close_connection = True
                 return self.reply(403, {"error": {"code": "forbidden", "message": "local only"}})
             if method == "GET" and url.path == "/":
@@ -357,7 +400,7 @@ def main() -> int:
     load_env()
     if args.download:
         d = downloads.Downloader()
-        d.start(args.download)
+        d.add(args.download)
         while d.state["running"]:
             time.sleep(1)
             print(f"\r{d.state['done'] / 1e6:.0f} / {d.state['total'] / 1e6:.0f} MB", end="", flush=True)

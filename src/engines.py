@@ -17,9 +17,9 @@ import urllib.request
 from pathlib import Path
 
 import downloads
-from common import IA_DIR, ApiError, env_int, log
+import languages
+from common import IA_DIR, NAMES, ApiError, env_int, log
 
-NAMES = {"es": "Spanish", "en": "English", "fr": "French", "it": "Italian", "de": "German"}
 NO_WINDOW = {"creationflags": 0x08000000} if os.name == "nt" else {}
 MISSING = "Faltan los modelos de traducción. Abre el panel «Traductor» y pulsa «Descargar»."
 
@@ -101,10 +101,6 @@ class Bergamot(Engine):
             return exe
         raise ApiError("engine_missing", 503, "Falta el motor de traducción. Reinstala el servidor desde la tienda.")
 
-    @staticmethod
-    def route(src: str, dst: str) -> list[str]:
-        return [f"{src}-{dst}"] if "en" in (src, dst) else [f"{src}-en", f"en-{dst}"]
-
     def _spawn(self) -> None:
         if self.closed:
             raise ApiError("shutting_down", 503, "El traductor se está cerrando.")
@@ -134,14 +130,14 @@ class Bergamot(Engine):
         return json.loads(line)
 
     def load(self, pair: str) -> str:
-        item = downloads.FAST[pair]
-        if not downloads.present(item):
+        path = languages.file_of(pair)
+        if not path:
             raise ApiError("model_missing", 503, MISSING)
         alive = self.proc and self.proc.poll() is None
         if not alive or (pair not in self.loaded and len(self.loaded) >= self.max_models):
             self._spawn()
         self.loaded.add(pair)
-        return str(downloads.dest(item))
+        return str(path)
 
     def _hop(self, pair: str, texts: list[str], deadline: float) -> list[str]:
         for attempt in (1, 2):
@@ -162,7 +158,10 @@ class Bergamot(Engine):
     def translate(self, texts, src, dst, deadline):
         with self.lock:
             try:
-                for pair in self.route(src, dst):
+                steps = languages.route(src, dst, languages.installed_pairs())
+                if not steps:
+                    raise ApiError("model_missing", 503, MISSING)
+                for pair in steps:
                     texts = self._hop(pair, texts, deadline)
                 return texts
             finally:
@@ -235,11 +234,11 @@ class HyMT(Engine):
                 self._ensure(deadline)
                 out = []
                 for t in texts:
-                    prompt = (f"Translate the following text into {NAMES[dst]}. Note that you should only output the "
+                    prompt = (f"Translate the following text into {NAMES.get(dst, dst)}. Note that you should only output the "
                               f"translated result without any additional explanation:\n\n{t}")
                     r = self._post("/v1/chat/completions", {
                         "messages": [{"role": "user", "content": prompt}], "temperature": 0,
-                        "max_tokens": min(2048, 64 + len(t))}, deadline - time.monotonic())
+                        "max_tokens": min(3072, 64 + 3 * len(t))}, deadline - time.monotonic())
                     choice = r["choices"][0]
                     text = (choice["message"]["content"] or "").strip()
                     if not text or choice.get("finish_reason") == "length":

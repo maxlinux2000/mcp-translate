@@ -8,6 +8,7 @@ Traduce textos cortos entre español, inglés, francés, italiano y alemán, sin
 
 - Traduce desde el chat, desde su propio panel y desde otros módulos.
 - Usa por defecto los modelos de Firefox Translations, pensados para procesadores sin tarjeta gráfica.
+- Se pueden añadir unos 50 idiomas más (portugués, catalán, gallego, árabe, chino…), de unos 50 MB cada uno.
 - En equipos rápidos se puede activar la alta calidad con el modelo Hy-MT3 1.8B.
 - Libera la memoria del motor tras 2 minutos sin uso.
 
@@ -16,6 +17,8 @@ Sirve para entender un texto, no para documentos legales o médicos. Puede equiv
 ## Capturas
 
 ![Panel del traductor](assets/screenshot-1.png)
+
+![Panel del traductor (2)](assets/screenshot-2.png)
 
 ## Instalación desde la tienda de KASAII
 
@@ -45,7 +48,7 @@ El instalador descarga también los modelos. Después, abre KASAII, o ejecuta `s
 
 ## Configuración inicial
 
-No hace falta ninguna. Para activar la alta calidad, abre el panel «Traductor», pulsa «Descargar» (1,35 GB) y elige «Alta calidad».
+No hace falta ninguna. Para añadir idiomas, abre el panel «Traductor», despliega «Más idiomas» y pulsa el icono de descarga de cada uno. «Actualizar lista» busca los idiomas nuevos de Mozilla. Para activar la alta calidad, abre el panel «Traductor», pulsa «Descargar» (1,35 GB) y elige «Alta calidad».
 
 ## Herramientas
 
